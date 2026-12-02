@@ -1,6 +1,6 @@
 import 'server-only';
 import { requireAdminForRender } from './auth';
-import { snapshotSchema } from '@/lib/directory/schema';
+import { quickCallSchema, snapshotSchema } from '@/lib/directory/schema';
 
 const loadingError = 'Administrator data could not be loaded. Reconnect and reload.';
 
@@ -42,16 +42,25 @@ export async function loadAdminHistory() {
 
 export async function loadAdminEditor(section: AdminEditorSection | 'preview') {
   const { client } = await requireAdminForRender();
-  const [draft, published] = await Promise.all([
+  const [draft, published, publishedQuickCalls] = await Promise.all([
     client.rpc('get_directory_draft').single(),
     section === 'quick-calls'
       ? client.from('publications').select('snapshot').eq('current', true).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    section === 'contacts'
+      ? client
+          .from('publications')
+          .select('quick_calls:snapshot->quickCalls')
+          .eq('current', true)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
-  if (draft.error || !draft.data || published.error) throw new Error(loadingError);
+  if (draft.error || !draft.data || published.error || publishedQuickCalls.error)
+    throw new Error(loadingError);
   return {
     initial: snapshotSchema.parse(draft.data.payload),
     initialRevision: draft.data.revision,
     publishedContacts: published.data ? snapshotSchema.parse(published.data.snapshot).contacts : [],
+    publishedQuickCalls: quickCallSchema.array().parse(publishedQuickCalls.data?.quick_calls ?? []),
   };
 }

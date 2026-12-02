@@ -13,18 +13,41 @@ beforeEach(() => {
   mocks.auth.mockResolvedValue({ client: { rpc: mocks.rpc, from: mocks.from } });
 });
 
-it.each(['contacts', 'guidance', 'map', 'preview'] as const)(
+it.each(['guidance', 'map', 'preview'] as const)(
   '%s fetches only the working draft',
   async (section) => {
     expect(await loadAdminEditor(section)).toEqual({
       initial: emptySnapshot,
       initialRevision: 4,
       publishedContacts: [],
+      publishedQuickCalls: [],
     });
     expect(mocks.rpc).toHaveBeenCalledWith('get_directory_draft');
     expect(mocks.from).not.toHaveBeenCalled();
   },
 );
+
+it('loads only current public quick calls alongside the contact editor', async () => {
+  const publication = {
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({
+      data: { quick_calls: fixtureSnapshot.quickCalls },
+      error: null,
+    }),
+  };
+  const select = vi.fn().mockReturnValue(publication);
+  mocks.from.mockReturnValue({ select });
+
+  expect(await loadAdminEditor('contacts')).toEqual({
+    initial: emptySnapshot,
+    initialRevision: 4,
+    publishedContacts: [],
+    publishedQuickCalls: fixtureSnapshot.quickCalls,
+  });
+  expect(mocks.from.mock.calls).toEqual([['publications']]);
+  expect(select.mock.calls).toEqual([['quick_calls:snapshot->quickCalls']]);
+  expect(publication.eq).toHaveBeenCalledWith('current', true);
+});
 
 it('filters for the current publication and counts all stored contacts without fetching the draft', async () => {
   const countDraft = vi.fn().mockResolvedValue({ count: 12, error: null });

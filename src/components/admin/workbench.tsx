@@ -26,6 +26,7 @@ type Props = {
   initialRevision: number;
   section: AdminEditorSection;
   publishedContacts: Contact[];
+  publishedQuickCalls: NonNullable<Snapshot['quickCalls']>;
 };
 const Fields = createContext<{ errors: FieldErrors; touch: (name: string) => void }>({
   errors: {},
@@ -188,7 +189,13 @@ const titles: Record<AdminEditorSection, string> = {
   map: 'Campus evacuation map',
 };
 const blank = { en: '', hil: '' };
-export function Workbench({ initial, initialRevision, section, publishedContacts = [] }: Props) {
+export function Workbench({
+  initial,
+  initialRevision,
+  section,
+  publishedContacts,
+  publishedQuickCalls,
+}: Props) {
   const router = useRouter();
   const [working, setWorking] = useState(initial);
   const [baseline, setBaseline] = useState(initial);
@@ -272,6 +279,17 @@ export function Workbench({ initial, initialRevision, section, publishedContacts
   }
   const contact = working.contacts.find((c) => c.id === selected);
   const ci = working.contacts.findIndex((c) => c.id === selected);
+  const savedContact =
+    section === 'contacts' ? baseline.contacts.find((c) => c.id === selected) : undefined;
+  const quickCallsUsingContact = [...(baseline.quickCalls ?? []), ...publishedQuickCalls].filter(
+    (quickCall) => quickCall.contactId === savedContact?.id,
+  );
+  const blockingQuickCallNames = categoryIds
+    .filter((category) =>
+      quickCallsUsingContact.some((quickCall) => quickCall.category === category),
+    )
+    .map((category) => categories[category].en)
+    .join(', ');
   const guide = working.guidance.find((g) => g.id === selected);
   const gi = working.guidance.findIndex((g) => g.id === selected);
   const assignment = working.quickCalls?.find((q) => q.category === selected) ?? null;
@@ -308,6 +326,16 @@ export function Workbench({ initial, initialRevision, section, publishedContacts
   }
   function publish(e?: FormEvent, remove = false) {
     e?.preventDefault();
+    const deletingContact = kind === 'contact' && remove;
+    if (
+      remove &&
+      !window.confirm(
+        deletingContact
+          ? 'Delete this contact from Manage contacts and the public directory? You can recover it by restoring an earlier directory version from History.'
+          : 'Remove this item from the public directory? You can restore a previous publication from History.',
+      )
+    )
+      return;
     const value = remove ? null : item;
     const fields = itemErrors(kind, value);
     setSuccessful(false);
@@ -318,13 +346,6 @@ export function Workbench({ initial, initialRevision, section, publishedContacts
       focusError(fields);
       return;
     }
-    if (
-      remove &&
-      !window.confirm(
-        'Remove this item from the public directory? You can restore a previous publication from History.',
-      )
-    )
-      return;
     setMessage('');
     start(async () => {
       try {
@@ -341,6 +362,16 @@ export function Workbench({ initial, initialRevision, section, publishedContacts
           setDirty(false);
           setSubmitted(false);
           setTouched([]);
+          if (deletingContact) {
+            const remaining = {
+              ...baseline,
+              contacts: baseline.contacts.filter((c) => c.id !== selected),
+            };
+            setWorking(remaining);
+            setBaseline(remaining);
+            setAliasText({});
+            setSelected('');
+          }
           router.refresh();
         } else {
           setServerErrors(result.errors ?? {});
@@ -777,7 +808,13 @@ export function Workbench({ initial, initialRevision, section, publishedContacts
                   />
                 </div>
               )}
-              {section === 'contacts' && !contact && <p>Add a contact to begin.</p>}
+              {section === 'contacts' && !contact && (
+                <p>
+                  {working.contacts.length
+                    ? 'Select a contact to edit.'
+                    : 'Add a contact to begin.'}
+                </p>
+              )}
               {section === 'guidance' && guide && (
                 <div className="editor-fields">
                   <p>
@@ -1123,6 +1160,23 @@ export function Workbench({ initial, initialRevision, section, publishedContacts
                           'quick-call': 'Publish assignment',
                         }[kind]}
                   </button>
+                  {savedContact && (
+                    <button
+                      type="button"
+                      className="button secondary"
+                      disabled={Boolean(blockingQuickCallNames)}
+                      onClick={() => publish(undefined, true)}
+                    >
+                      Delete contact
+                    </button>
+                  )}
+                  {blockingQuickCallNames && (
+                    <p className="field-error">
+                      Clear or reassign the Home quick calls for {blockingQuickCallNames} before
+                      deleting this contact.{' '}
+                      <AdminLink href="/admin/quick-calls">Open Home quick calls</AdminLink>
+                    </p>
+                  )}
                   <p className="field-hint">
                     Only this {kind === 'quick-call' ? 'assignment' : kind} will change publicly.
                   </p>

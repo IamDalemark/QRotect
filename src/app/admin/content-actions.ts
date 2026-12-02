@@ -172,7 +172,7 @@ export async function publishItem(
     return { ok: false, message, errors: { _form: message } };
   }
   const label = {
-    contact: 'Contact published',
+    contact: input === null ? 'Contact deleted' : 'Contact published',
     guidance: 'Guidance published',
     map: input === null ? 'Map removed' : 'Map published',
     'quick-call': 'Assignment published',

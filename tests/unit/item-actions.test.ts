@@ -49,6 +49,21 @@ it('publishes exactly the selected item and invalidates public data', async () =
   });
   expect(mocks.tag).toHaveBeenCalledWith('public-test');
 });
+it('deletes the selected contact through item publication and invalidates public data', async () => {
+  const { id } = fixtureSnapshot.contacts[0];
+  expect(await publishItem('contact', id, null, 8)).toEqual({
+    ok: true,
+    revision: 9,
+    message: 'Contact deleted.',
+  });
+  expect(mocks.rpc).toHaveBeenCalledWith('publish_directory_item', {
+    item_kind: 'contact',
+    item_key: id,
+    item: null,
+    expected_revision: 8,
+  });
+  expect(mocks.tag).toHaveBeenCalledWith('public-test');
+});
 it('keeps conflicts and dependency failures out of field-path messages and does not invalidate caches', async () => {
   const c = reviewed();
   mocks.rpc.mockResolvedValue({ error: { code: '23503' } });

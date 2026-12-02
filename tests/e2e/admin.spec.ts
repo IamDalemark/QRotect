@@ -40,6 +40,8 @@ test('administrator publishes individual items with inline validation, reviewed 
   await expect(page.locator('main[inert]')).toHaveCount(0);
   await page.unroute('**/admin/contacts?*');
   await page.getByRole('button', { name: 'Add contact', exact: true }).click();
+  const deleteContact = page.getByRole('button', { name: 'Delete contact', exact: true });
+  await expect(deleteContact).toHaveCount(0);
   await expect(page.getByLabel('Last verified date (optional)', { exact: true })).toHaveValue(
     philippineDate(),
   );
@@ -92,7 +94,9 @@ test('administrator publishes individual items with inline validation, reviewed 
   expect(original.contacts).toHaveLength(1);
   expect(original.contacts[0]).toMatchObject({ source: '', verifiedAt: '', active: true });
   await page.reload();
-  await expect(page.getByLabel('Last verified date (optional)', { exact: true })).toHaveValue('');
+  await expect(
+    page.getByLabel('Last verified date (optional)', { exact: true }).filter({ visible: true }),
+  ).toHaveValue('');
   await page.getByRole('link', { name: 'Home quick calls', exact: true }).click();
   await page.getByRole('button', { name: 'School emergency', exact: true }).click();
   await page
@@ -101,6 +105,13 @@ test('administrator publishes individual items with inline validation, reviewed 
   await page.getByRole('button', { name: 'Publish assignment', exact: true }).click();
   await expect(page.locator('.admin-status')).toContainText('Assignment published');
   await page.getByRole('link', { name: 'Contacts', exact: true }).click();
+  await expect(deleteContact).toBeDisabled();
+  const blocker = page.locator('.editor-actions').filter({ hasText: 'School emergency' });
+  await expect(blocker).toContainText('before deleting this contact');
+  await expect(blocker.getByRole('link', { name: 'Open Home quick calls' })).toHaveAttribute(
+    'href',
+    '/admin/quick-calls',
+  );
   await page.getByLabel('Category', { exact: true }).selectOption('police');
   await page.getByRole('button', { name: 'Publish contact', exact: true }).click();
   await expect(page.locator('.admin-status')).toContainText('Home quick call');
@@ -120,14 +131,11 @@ test('administrator publishes individual items with inline validation, reviewed 
     'aria-invalid',
     'true',
   );
-  await page
-    .getByRole('group', { name: 'Topic title', exact: true })
-    .getByLabel('English', { exact: true })
-    .fill('Browser test topic');
-  await page
-    .getByRole('group', { name: 'Topic title', exact: true })
-    .getByLabel('Hiligaynon', { exact: true })
-    .fill('Test nga titulo');
+  const topicTitle = page.getByRole('group', { name: 'Topic title', exact: true });
+  const englishTitle = topicTitle.getByLabel('English', { exact: true });
+  await expect(englishTitle).toBeFocused();
+  await englishTitle.fill('Browser test topic');
+  await topicTitle.getByLabel('Hiligaynon', { exact: true }).fill('Test nga titulo');
   await page
     .getByRole('group', { name: 'Step 1', exact: true })
     .getByLabel('English', { exact: true })
@@ -136,11 +144,7 @@ test('administrator publishes individual items with inline validation, reviewed 
     .getByRole('group', { name: 'Step 1', exact: true })
     .getByLabel('Hiligaynon', { exact: true })
     .fill('Test nga teksto');
-  await expect(
-    page
-      .getByRole('group', { name: 'Topic title', exact: true })
-      .getByLabel('English', { exact: true }),
-  ).toHaveValue('Browser test topic');
+  await expect(englishTitle).toHaveValue('Browser test topic');
   await expect(
     page.getByRole('group', { name: 'Step 1', exact: true }).getByLabel('English', { exact: true }),
   ).toHaveValue('Test text, not emergency advice');
@@ -214,9 +218,26 @@ test('administrator publishes individual items with inline validation, reviewed 
   await page.getByLabel('Branch', { exact: true }).fill('Published correction');
   await page.getByRole('button', { name: 'Publish contact', exact: true }).click();
   await expect(page.locator('.admin-status')).toContainText('Contact published');
-  expect(
-    (await (await page.request.get(`${adminOrigin}/api/public/snapshot`)).json()).contacts,
-  ).toMatchObject([{ branch: 'Published correction', active: true }]);
+  const beforeDelete = await (await page.request.get(`${adminOrigin}/api/public/snapshot`)).json();
+  expect(beforeDelete.contacts).toMatchObject([{ branch: 'Published correction', active: true }]);
+  await expect(deleteContact).toBeEnabled();
+  page.once('dialog', (d) => d.dismiss());
+  await deleteContact.click();
+  await expect(
+    page.getByRole('button', { name: 'QROTECT browser test', exact: true }),
+  ).toBeVisible();
+  expect(await (await page.request.get(`${adminOrigin}/api/public/snapshot`)).json()).toEqual(
+    beforeDelete,
+  );
+  page.once('dialog', (d) => d.accept());
+  await deleteContact.click();
+  await expect(page.locator('.admin-status')).toContainText('Contact deleted');
+  await expect(page.getByRole('button', { name: 'QROTECT browser test', exact: true })).toHaveCount(
+    0,
+  );
+  const afterDelete = await (await page.request.get(`${adminOrigin}/api/public/snapshot`)).json();
+  expect(afterDelete.contacts).toEqual([]);
+  expect(afterDelete.guidance).toEqual(beforeDelete.guidance);
   await page.getByRole('link', { name: 'History', exact: true }).click();
   const row = page.locator('article').filter({ hasText: original.version });
   page.once('dialog', (d) => d.accept());
