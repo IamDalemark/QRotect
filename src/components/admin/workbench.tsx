@@ -3,6 +3,7 @@
 import { AdminLink } from './admin-shell';
 import { useUnpublishedEdits } from './unpublished-edits';
 import type { AdminEditorSection } from '@/lib/admin/data';
+import { ArrowRight, CircleAlert, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
   createContext,
@@ -288,8 +289,9 @@ export function Workbench({
     .filter((category) =>
       quickCallsUsingContact.some((quickCall) => quickCall.category === category),
     )
-    .map((category) => categories[category].en)
-    .join(', ');
+    .map((category) => categories[category].en);
+  const deletionBlocked = blockingQuickCallNames.length > 0;
+  const deletionNoticeId = useId();
   const guide = working.guidance.find((g) => g.id === selected);
   const gi = working.guidance.findIndex((g) => g.id === selected);
   const assignment = working.quickCalls?.find((q) => q.category === selected) ?? null;
@@ -1164,18 +1166,39 @@ export function Workbench({
                     <button
                       type="button"
                       className="button secondary"
-                      disabled={Boolean(blockingQuickCallNames)}
+                      disabled={deletionBlocked}
+                      aria-describedby={deletionBlocked ? deletionNoticeId : undefined}
                       onClick={() => publish(undefined, true)}
                     >
+                      <Trash2 size={18} aria-hidden="true" />
                       Delete contact
                     </button>
                   )}
-                  {blockingQuickCallNames && (
-                    <p className="field-error">
-                      Clear or reassign the Home quick calls for {blockingQuickCallNames} before
-                      deleting this contact.{' '}
-                      <AdminLink href="/admin/quick-calls">Open Home quick calls</AdminLink>
-                    </p>
+                  {deletionBlocked && (
+                    <div
+                      role="group"
+                      aria-labelledby={`${deletionNoticeId}-title`}
+                      className="grid w-full flex-none grid-cols-[auto_minmax(0,1fr)] gap-2.5 rounded-(--radius) bg-(--warning-surface) p-3 text-sm text-caution"
+                    >
+                      <CircleAlert className="mt-0.5" size={18} aria-hidden="true" />
+                      <div>
+                        <div id={deletionNoticeId}>
+                          <p className="mb-1 font-bold" id={`${deletionNoticeId}-title`}>
+                            Deletion unavailable
+                          </p>
+                          <p className="mb-1">
+                            This contact is assigned to the {blockingQuickCallNames.join(', ')}{' '}
+                            {blockingQuickCallNames.length === 1 ? 'quick call' : 'quick calls'}.
+                          </p>
+                        </div>
+                        <AdminLink
+                          href="/admin/quick-calls"
+                          className="inline-flex min-h-12 items-center gap-2 font-semibold text-inherit! underline"
+                        >
+                          Manage quick calls <ArrowRight size={14} aria-hidden="true" />
+                        </AdminLink>
+                      </div>
+                    </div>
                   )}
                   <p className="field-hint">
                     Only this {kind === 'quick-call' ? 'assignment' : kind} will change publicly.

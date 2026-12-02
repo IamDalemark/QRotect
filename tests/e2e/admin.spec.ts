@@ -106,12 +106,23 @@ test('administrator publishes individual items with inline validation, reviewed 
   await expect(page.locator('.admin-status')).toContainText('Assignment published');
   await page.getByRole('link', { name: 'Contacts', exact: true }).click();
   await expect(deleteContact).toBeDisabled();
-  const blocker = page.locator('.editor-actions').filter({ hasText: 'School emergency' });
-  await expect(blocker).toContainText('before deleting this contact');
-  await expect(blocker.getByRole('link', { name: 'Open Home quick calls' })).toHaveAttribute(
-    'href',
-    '/admin/quick-calls',
+  const blocker = page.getByRole('group', { name: 'Deletion unavailable' });
+  await expect(blocker).toBeVisible();
+  await expect(blocker).toContainText('Deletion unavailable');
+  await expect(blocker).toContainText(
+    'This contact is assigned to the School emergency quick call.',
   );
+  const manageQuickCalls = blocker.getByRole('link', { name: 'Manage quick calls' });
+  await expect(manageQuickCalls).toHaveAttribute('href', '/admin/quick-calls');
+  const desktopViewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: desktopViewport.height });
+  const publishContact = page.getByRole('button', { name: 'Publish contact', exact: true });
+  await expect(publishContact).toBeEnabled();
+  await publishContact.focus();
+  await page.keyboard.press('Tab');
+  await expect(manageQuickCalls).toBeFocused();
+  await expect(manageQuickCalls).toBeInViewport();
+  await page.setViewportSize(desktopViewport);
   await page.getByLabel('Category', { exact: true }).selectOption('police');
   await page.getByRole('button', { name: 'Publish contact', exact: true }).click();
   await expect(page.locator('.admin-status')).toContainText('Home quick call');
@@ -119,7 +130,7 @@ test('administrator publishes individual items with inline validation, reviewed 
     (await (await page.request.get(`${adminOrigin}/api/public/snapshot`)).json()).contacts,
   ).toHaveLength(1);
   page.once('dialog', (d) => d.accept());
-  await page.getByRole('link', { name: 'Home quick calls', exact: true }).first().click();
+  await manageQuickCalls.click();
   await page.getByRole('button', { name: 'School emergency', exact: true }).click();
   await page.getByRole('combobox', { name: 'Call destination', exact: true }).selectOption('');
   await page.getByRole('button', { name: 'Publish assignment', exact: true }).click();
