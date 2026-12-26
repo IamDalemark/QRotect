@@ -65,6 +65,12 @@ export function itemErrors(kind: ItemKind, value: unknown): FieldErrors {
     const steps = read(list);
     if (Array.isArray(steps))
       steps.forEach((_, i) => {
+        if (kind === 'guidance' && read(`steps.${i}.title`) !== undefined) {
+          for (const lang of ['en', 'hil']) {
+            const path = `steps.${i}.title.${lang}`;
+            if (!text(path)) errors[path] = 'Enter both step titles or clear both fields.';
+          }
+        }
         if (!text(`${list}.${i}.hil`))
           errors[`${list}.${i}.hil`] = 'Add the Hiligaynon version of this step.';
       });

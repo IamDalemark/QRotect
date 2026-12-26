@@ -168,7 +168,14 @@ try {
     id: randomUUID(),
     category: 'school',
     title: { en: 'Test topic', hil: 'Test title' },
-    steps: [{ en: 'Supplied test text', hil: 'Test text hil' }],
+    steps: [
+      {
+        en: 'Supplied test text',
+        hil: 'Test text hil',
+        title: { en: 'Test', hil: 'Test title' },
+        illustrationId: 'earthquake-cover-v1',
+      },
+    ],
     source: 'https://example.test/guide',
     reviewedAt: today,
     reviewer: 'Test reviewer',
@@ -179,6 +186,19 @@ try {
   );
   const beforeMap = (await db.query('select snapshot from public.publications where current'))
     .rows[0].snapshot;
+  assert.deepEqual(beforeMap.guidance[0].steps, guide.steps);
+  assert.deepEqual(
+    (await db.query('select steps from public.guidance where id=$1', [guide.id])).rows[0].steps,
+    guide.steps,
+  );
+  checks += 2;
+  for (const invalid of [{ illustrationId: 'unregistered' }, { title: { en: 'Test', hil: '' } }]) {
+    await fails(
+      rpc,
+      ['guidance', guide.id, { ...guide, steps: [{ ...guide.steps[0], ...invalid }] }, revision],
+      '22023',
+    );
+  }
   const map = {
     id: randomUUID(),
     assetPath: `${randomUUID()}.png`,
