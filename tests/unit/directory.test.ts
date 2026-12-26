@@ -66,3 +66,10 @@ it('requires approval for every contact but allows missing verification metadata
   data.contacts[0].approved = false;
   expect(publicationIssues(data)).toContain(`${data.contacts[0].agency}: approval is required.`);
 });
+
+it('matches formatted and compact phone searches while respecting filters', () => {
+  for (const q of ['09123456789', '0912-345-6789', '+63 912 345 6789']) {
+    expect(searchContacts(fixtureSnapshot.contacts, q)).toHaveLength(6);
+    expect(searchContacts(fixtureSnapshot.contacts, q, 'medical', 'iloilo')).toHaveLength(1);
+  }
+});

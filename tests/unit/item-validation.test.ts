@@ -81,3 +81,10 @@ it('still validates supplied URLs and dates', () => {
   expect(itemErrors('contact', { ...c, source: 'javascript:alert(1)' }).source).toBeTruthy();
   expect(itemErrors('contact', { ...c, verifiedAt: '2026-02-30' }).verifiedAt).toBeTruthy();
 });
+
+it('rejects a different destination even on approved contacts', () => {
+  const c = structuredClone(fixtureSnapshot.contacts[0]);
+  c.approved = true;
+  c.numbers[0].dial = '09123456788';
+  expect(itemErrors('contact', c)['numbers.0.dial']).toContain('same number');
+});

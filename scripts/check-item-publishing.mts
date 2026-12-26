@@ -94,6 +94,13 @@ try {
   const invalid = structuredClone(contact);
   invalid.numbers[0].dial = '0912-345-6789';
   await fails(rpc, ['contact', contact.id, invalid, revision], '22023');
+  invalid.numbers[0].dial = '09123456788';
+  await fails(rpc, ['contact', contact.id, invalid, revision], '22023');
+  invalid.numbers[0].dial = '+639123456789';
+  revision = Number(
+    (await db.query(rpc, ['contact', contact.id, invalid, revision])).rows[0].revision,
+  );
+  checks++;
   invalid.numbers[0].dial = '09123456789';
   invalid.approved = false;
   await fails(rpc, ['contact', contact.id, invalid, revision], '22023');

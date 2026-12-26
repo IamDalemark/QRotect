@@ -232,3 +232,12 @@ describe('import file errors', () => {
     );
   });
 });
+
+it('blocks imports with a mismatched phone destination', () => {
+  const contact = structuredClone(fixtureSnapshot.contacts[0]);
+  contact.approved = true;
+  contact.numbers[0].dial = '09123456788';
+  expect(() => validateDocument({ ...emptySnapshot, contacts: [contact] })).toThrow(
+    /display number must match/,
+  );
+});

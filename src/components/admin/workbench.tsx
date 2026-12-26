@@ -281,6 +281,12 @@ export function Workbench({
     setMessage('');
     setSuccessful(false);
   }
+  function editContact(change: (d: Snapshot) => void) {
+    edit((d) => {
+      change(d);
+      d.contacts[ci].approved = false;
+    });
+  }
   function editGuidance(change: (guide: Snapshot['guidance'][number]) => void) {
     edit((d) => {
       const topic = d.guidance[gi];
@@ -632,7 +638,7 @@ export function Workbench({
                     label="Agency"
                     value={contact.agency}
                     onChange={(v) =>
-                      edit((d) => {
+                      editContact((d) => {
                         d.contacts[ci].agency = v;
                       })
                     }
@@ -644,7 +650,7 @@ export function Workbench({
                     label="Branch"
                     value={contact.branch}
                     onChange={(v) =>
-                      edit((d) => {
+                      editContact((d) => {
                         d.contacts[ci].branch = v;
                       })
                     }
@@ -656,7 +662,7 @@ export function Workbench({
                     label="Category"
                     value={contact.category}
                     onChange={(v) =>
-                      edit((d) => {
+                      editContact((d) => {
                         d.contacts[ci].category = v as Contact['category'];
                       })
                     }
@@ -667,7 +673,7 @@ export function Workbench({
                     label="Area"
                     value={contact.area}
                     onChange={(v) =>
-                      edit((d) => {
+                      editContact((d) => {
                         d.contacts[ci].area = v as Contact['area'];
                       })
                     }
@@ -678,7 +684,7 @@ export function Workbench({
                     label="Description"
                     value={contact.description}
                     onChange={(language, text) =>
-                      edit((d) => {
+                      editContact((d) => {
                         d.contacts[ci].description[language] = text;
                       })
                     }
@@ -690,8 +696,7 @@ export function Workbench({
                     value={aliasText[contact.id] ?? contact.aliases.join(', ')}
                     onChange={(v) => {
                       setAliasText((previous) => ({ ...previous, [contact.id]: v }));
-                      return;
-                      edit((d) => {
+                      editContact((d) => {
                         d.contacts[ci].aliases = v
                           .split(',')
                           .map((a) => a.trim())
@@ -706,7 +711,7 @@ export function Workbench({
                     label="Service hours"
                     value={contact.hours}
                     onChange={(v) =>
-                      edit((d) => {
+                      editContact((d) => {
                         d.contacts[ci].hours = v;
                       })
                     }
@@ -721,7 +726,7 @@ export function Workbench({
                         label="Line label"
                         value={n.label}
                         onChange={(language, text) =>
-                          edit((d) => {
+                          editContact((d) => {
                             d.contacts[ci].numbers[i].label[language] = text;
                           })
                         }
@@ -732,7 +737,7 @@ export function Workbench({
                         label="Display number"
                         value={n.display}
                         onChange={(v) =>
-                          edit((d) => {
+                          editContact((d) => {
                             d.contacts[ci].numbers[i].display = v;
                           })
                         }
@@ -745,7 +750,7 @@ export function Workbench({
                         label="Phone number to dial"
                         value={n.dial}
                         onChange={(v) =>
-                          edit((d) => {
+                          editContact((d) => {
                             d.contacts[ci].numbers[i].dial = v;
                           })
                         }
@@ -758,7 +763,7 @@ export function Workbench({
                         label="Extension"
                         value={n.extension}
                         onChange={(v) =>
-                          edit((d) => {
+                          editContact((d) => {
                             d.contacts[ci].numbers[i].extension = v;
                           })
                         }
@@ -770,7 +775,7 @@ export function Workbench({
                         label="Channel"
                         value={n.channel}
                         onChange={(v) =>
-                          edit((d) => {
+                          editContact((d) => {
                             d.contacts[ci].numbers[i].channel = v as 'voice' | 'text';
                           })
                         }
@@ -785,7 +790,7 @@ export function Workbench({
                         className="button secondary"
                         disabled={contact.numbers.length === 1}
                         onClick={() =>
-                          edit((d) => {
+                          editContact((d) => {
                             d.contacts[ci].numbers.splice(i, 1);
                           })
                         }
@@ -799,7 +804,7 @@ export function Workbench({
                     className="button secondary"
                     disabled={contact.numbers.length >= 10}
                     onClick={() =>
-                      edit((d) => {
+                      editContact((d) => {
                         d.contacts[ci].numbers.push({
                           id: crypto.randomUUID(),
                           label: { en: 'Alternate line', hil: '' },
@@ -818,7 +823,7 @@ export function Workbench({
                     label="Official verification source URL (optional)"
                     value={contact.source}
                     onChange={(v) =>
-                      edit((d) => {
+                      editContact((d) => {
                         d.contacts[ci].source = v;
                       })
                     }
@@ -831,7 +836,7 @@ export function Workbench({
                     label="Last verified date (optional)"
                     value={contact.verifiedAt}
                     onChange={(v) =>
-                      edit((d) => {
+                      editContact((d) => {
                         d.contacts[ci].verifiedAt = v;
                       })
                     }

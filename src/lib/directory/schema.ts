@@ -1,11 +1,11 @@
+import { compactPhone, matchingPhone } from './phone';
 import { philippineDate } from '@/lib/directory/date';
 import { stepImage } from './step-images';
 import { z } from 'zod';
 
 export const categoryIds = ['police', 'fire', 'medical', 'hospital', 'disaster', 'school'] as const;
-export const languageSchema = z.enum(['en', 'hil']);
-export type Language = z.infer<typeof languageSchema>;
-export const bilingualSchema = z
+export type Language = 'en' | 'hil';
+const bilingualSchema = z
   .object({ en: z.string().trim().min(1).max(2000), hil: z.string().trim().max(2000) })
   .strict();
 const date = z.iso.date();
@@ -125,6 +125,8 @@ export function publicationIssues(data: Snapshot): string[] {
   const ids = data.contacts.map((c) => c.id);
   if (new Set(ids).size !== ids.length) issues.push('Contact identifiers must be unique.');
   for (const c of data.contacts) {
+    if (c.numbers.some((n) => !matchingPhone(n.display, n.dial)))
+      issues.push(`${c.agency}: the display number must match the number to dial.`);
     if (!c.approved) issues.push(`${c.agency}: approval is required.`);
     if (!c.description.hil || c.numbers.some((n) => !n.label.hil))
       issues.push(`${c.agency}: reviewed Hiligaynon wording is required.`);
@@ -157,7 +159,7 @@ export function quickCallIssues(data: Snapshot): string[] {
       contact.category !== assignment.category ||
       numbers.length !== 1 ||
       numbers[0].channel !== 'voice' ||
-      /^\+?0+$/.test(numbers[0].dial)
+      !matchingPhone(numbers[0].display, numbers[0].dial)
     )
       issues.push(
         `${assignment.category}: quick call requires a contact in this category and its exact callable voice line. Reassign or clear it.`,
@@ -169,7 +171,9 @@ export function localized(value: { en: string; hil: string }, language: Language
   return language === 'hil' ? value.hil || `${value.en} (English)` : value.en;
 }
 export function searchContacts(contacts: Contact[], query: string, category = '', area = '') {
-  const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+  const normalized =
+    /^[+0-9 ().-]+$/.test(query.trim()) && /[0-9]/.test(query) ? compactPhone(query.trim()) : query;
+  const terms = normalized.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
   return contacts.filter(
     (c) =>
       (!category || c.category === category) &&
@@ -181,7 +185,7 @@ export function searchContacts(contacts: Contact[], query: string, category = ''
           c.description.en,
           c.description.hil,
           ...c.aliases,
-          ...c.numbers.map((n) => n.display),
+          ...c.numbers.flatMap((n) => [n.display, compactPhone(n.display)]),
         ]
           .join(' ')
           .toLocaleLowerCase()

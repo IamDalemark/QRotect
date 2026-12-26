@@ -1,12 +1,10 @@
-import { numberSchema } from './schema';
+import { matchingPhone } from './phone';
 
-/** Display formatting and extensions must never become part of the telephone URL. */
-export function telephoneHref(number: { dial: string; channel: string }): string | null {
-  if (
-    number.channel !== 'voice' ||
-    !numberSchema.shape.dial.safeParse(number.dial).success ||
-    /^\+?0+$/.test(number.dial)
-  )
-    return null;
+export function telephoneHref(number: {
+  display: string;
+  dial: string;
+  channel: string;
+}): string | null {
+  if (number.channel !== 'voice' || !matchingPhone(number.display, number.dial)) return null;
   return `tel:${number.dial}`;
 }

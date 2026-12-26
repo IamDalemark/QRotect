@@ -1,3 +1,4 @@
+import { matchingPhone } from '@/lib/directory/phone';
 import { philippineDate } from '@/lib/directory/date';
 import { contactSchema, guideSchema, mapSchema, quickCallSchema } from '@/lib/directory/schema';
 export type ItemKind = 'contact' | 'guidance' | 'map' | 'quick-call';
@@ -50,6 +51,10 @@ export function itemErrors(kind: ItemKind, value: unknown): FieldErrors {
     const numbers = read('numbers');
     if (Array.isArray(numbers))
       numbers.forEach((_, i) => {
+        const dial = `numbers.${i}.dial`;
+        if (!errors[dial] && !matchingPhone(text(`numbers.${i}.display`), text(dial)))
+          errors[dial] =
+            'Enter the same number as the display number, without spaces or punctuation. Use a valid phone number.';
         if (!text(`numbers.${i}.label.hil`))
           errors[`numbers.${i}.label.hil`] = 'Add the Hiligaynon name for this line.';
       });
