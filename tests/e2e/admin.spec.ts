@@ -78,9 +78,9 @@ test('administrator publishes individual items with inline validation, reviewed 
     (await (await page.request.get(`${adminOrigin}/api/public/snapshot`)).json()).contacts,
   ).toEqual([]);
   await dial.fill('0333201234');
-  await expect(page.locator('.phone-preview')).toContainText('(033) 320 1234');
+  await expect(dial).toHaveAttribute('aria-invalid', 'false');
   await dial.fill('0912-345-6789');
-  await expect(page.locator('.phone-preview')).toContainText('0912 345 6789');
+  await expect(page.getByText('Public preview', { exact: true })).toHaveCount(0);
   await expect(dial).toHaveAttribute('aria-invalid', 'false');
   await page.getByLabel('Last verified date (optional)', { exact: true }).fill('');
   await page

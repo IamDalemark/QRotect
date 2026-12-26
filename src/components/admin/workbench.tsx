@@ -22,8 +22,7 @@ import { publishItem, uploadMap } from '@/app/admin/content-actions';
 import { categoryIds, type Snapshot, type Contact } from '@/lib/directory/schema';
 import { itemErrors, type ItemKind, type FieldErrors } from '@/lib/admin/item-validation';
 import { categories, areas } from '@/lib/directory/labels';
-import { formatPhoneInput, prepareContactInput } from '@/lib/admin/phone-input';
-import { matchingPhone } from '@/lib/directory/phone';
+import { prepareContactInput } from '@/lib/admin/phone-input';
 import { telephoneHref } from '@/lib/directory/calling';
 import { philippineDate } from '@/lib/directory/date';
 
@@ -54,7 +53,6 @@ function Field({
   placeholder,
   type = 'text',
   options,
-  preview,
 }: {
   name: string;
   label: string;
@@ -64,7 +62,6 @@ function Field({
   placeholder?: string;
   type?: string;
   options?: { value: string; label: string }[];
-  preview?: string;
 }) {
   const id = useId();
   const { errors, touch } = useContext(Fields);
@@ -109,12 +106,6 @@ function Field({
           placeholder={placeholder}
           inputMode={type === 'tel' ? 'tel' : undefined}
         />
-      )}
-      {preview !== undefined && (
-        <output className="phone-preview" htmlFor={id} aria-live="polite" aria-atomic="true">
-          <span>Public preview</span>
-          <strong>{preview || '—'}</strong>
-        </output>
       )}
       {error && (
         <p className="field-error" id={`${id}-error`}>
@@ -760,13 +751,6 @@ export function Workbench({
                         hint="Enter one number per line. Include the area code for landlines."
                         placeholder="Example: 0912 345 6789"
                         type="tel"
-                        preview={
-                          'phone' in n
-                            ? (formatPhoneInput(n.phone)?.display ?? '')
-                            : matchingPhone(n.display, n.dial)
-                              ? n.display
-                              : ''
-                        }
                       />
                       <Field
                         name={`numbers.${i}.extension`}
