@@ -61,8 +61,10 @@ test('administrator publishes individual items with inline validation, reviewed 
     .fill('Test nga linya');
   await page.getByLabel('Search aliases', { exact: true }).pressSequentially('security, guard');
   await expect(page.getByLabel('Search aliases', { exact: true })).toHaveValue('security, guard');
-  await page.getByLabel('Display number', { exact: true }).fill('0912 345 6789');
-  const dial = page.getByLabel('Phone number to dial', { exact: true });
+  const dial = page.getByLabel('Phone number', { exact: true });
+  await expect(dial).toHaveCount(1);
+  await expect(page.getByLabel('Phone number to dial', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Display number', { exact: true })).toHaveCount(0);
   await dial.fill('0912 345 6789 ext123');
   await page.getByRole('button', { name: 'Publish contact', exact: true }).click();
   await expect(dial).toHaveAttribute('aria-invalid', 'true');
@@ -75,9 +77,11 @@ test('administrator publishes individual items with inline validation, reviewed 
   expect(
     (await (await page.request.get(`${adminOrigin}/api/public/snapshot`)).json()).contacts,
   ).toEqual([]);
-  await dial.fill('09123456788');
-  await expect(page.getByText(/Enter the same number as the display number/)).toBeVisible();
-  await dial.fill('09123456789');
+  await dial.fill('0333201234');
+  await expect(page.locator('.phone-preview')).toContainText('(033) 320 1234');
+  await dial.fill('0912-345-6789');
+  await expect(page.locator('.phone-preview')).toContainText('0912 345 6789');
+  await expect(dial).toHaveAttribute('aria-invalid', 'false');
   await page.getByLabel('Last verified date (optional)', { exact: true }).fill('');
   await page
     .getByLabel('I checked this contact and both language versions', { exact: true })
@@ -94,6 +98,10 @@ test('administrator publishes individual items with inline validation, reviewed 
   await page.screenshot({ path: '.local/browser-checks/admin-published.png' });
   const original = await (await page.request.get(`${adminOrigin}/api/public/snapshot`)).json();
   expect(original.contacts).toHaveLength(1);
+  expect(original.contacts[0].numbers[0]).toMatchObject({
+    display: '0912 345 6789',
+    dial: '09123456789',
+  });
   expect(original.contacts[0].aliases).toEqual(['security', 'guard']);
   const contactApproval = page.getByLabel('I checked this contact and both language versions', {
     exact: true,

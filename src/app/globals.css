@@ -1308,6 +1308,23 @@ textarea::placeholder {
   font-weight: 650;
   padding-inline: 6px;
 }
+.phone-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--color-primary-soft);
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+.phone-preview strong {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary-deep);
+  overflow-wrap: anywhere;
+}
 .checkbox-label {
   display: flex !important;
   align-items: flex-start;

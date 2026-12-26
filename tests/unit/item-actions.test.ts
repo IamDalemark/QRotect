@@ -96,3 +96,42 @@ it('publishes optional metadata and normalizes legacy hidden submissions to publ
     expect.objectContaining({ item: { ...c, active: true } }),
   );
 });
+
+it('derives both values on the server while preserving untouched numbers and extensions', async () => {
+  const c = reviewed();
+  const stored = { ...c.numbers[0], display: '0912-345-6789', dial: '+639123456789' };
+  const line = {
+    id: crypto.randomUUID(),
+    label: stored.label,
+    channel: 'text',
+    extension: '123',
+    phone: '(033) 320-1234',
+  };
+  const result = await publishItem('contact', c.id, { ...c, numbers: [stored, line] }, 8);
+  expect(result.ok).toBe(true);
+  expect(mocks.rpc.mock.calls[0][1].item.numbers).toEqual([
+    stored,
+    {
+      id: line.id,
+      label: line.label,
+      channel: 'text',
+      extension: '123',
+      display: '(033) 320 1234',
+      dial: '0333201234',
+    },
+  ]);
+});
+it('rejects invalid or conflicting edits before any write', async () => {
+  const c = reviewed();
+  const { id, label, channel, extension } = c.numbers[0];
+  const result = await publishItem(
+    'contact',
+    c.id,
+    { ...c, numbers: [{ id, label, channel, extension, phone: '0912 ext 123' }] },
+    8,
+  );
+  expect(result.errors?.['numbers.0.dial']).toContain('Enter one phone number');
+  const mixed = { ...c.numbers[0], phone: '911' };
+  expect((await publishItem('contact', c.id, { ...c, numbers: [mixed] }, 8)).ok).toBe(false);
+  expect(mocks.rpc).not.toHaveBeenCalled();
+});

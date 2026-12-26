@@ -5,6 +5,7 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { currentSnapshot, PUBLIC_SNAPSHOT_TAG } from '@/lib/directory/server';
 import { requireAdmin } from '@/lib/admin/auth';
 import { z } from 'zod';
+import { prepareContactInput } from '@/lib/admin/phone-input';
 import { itemErrors, itemSchemas, type FieldErrors } from '@/lib/admin/item-validation';
 import type { Json } from '@/lib/supabase/database.types';
 export async function restorePublication(id: string, revision: number) {
@@ -90,10 +91,11 @@ export async function publishItem(
         : !z.uuid().safeParse(key).success
   )
     return { ok: false, message: 'Choose a valid item before publishing.' };
-  const errors = itemErrors(type, input);
+  const prepared = type === 'contact' ? prepareContactInput(input) : input;
+  const errors = itemErrors(type, prepared);
   if (Object.keys(errors).length)
     return { ok: false, message: 'Check the highlighted fields.', errors };
-  const parsed = input === null ? null : itemSchemas[type].parse(input);
+  const parsed = input === null ? null : itemSchemas[type].parse(prepared);
   // Retain the legacy field on the wire; visibility is no longer configurable.
   const item = type === 'contact' && parsed ? { ...parsed, active: true } : parsed;
   const { data, error } = await client.rpc('publish_directory_item', {

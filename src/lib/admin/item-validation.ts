@@ -15,7 +15,7 @@ export function itemErrors(kind: ItemKind, value: unknown): FieldErrors {
   const errors: FieldErrors = {};
   if (!result.success) {
     for (const issue of result.error.issues) {
-      const path = issue.path.join('.') || '_form';
+      const path = issue.path.join('.').replace(/^(numbers\.\d+)\.display$/, '$1.dial') || '_form';
       errors[path] ??= path.endsWith('dial')
         ? 'Enter one phone number, such as 09123456789 or +63333201234. Put extensions in the Extension field.'
         : path.endsWith('extension')
@@ -54,7 +54,7 @@ export function itemErrors(kind: ItemKind, value: unknown): FieldErrors {
         const dial = `numbers.${i}.dial`;
         if (!errors[dial] && !matchingPhone(text(`numbers.${i}.display`), text(dial)))
           errors[dial] =
-            'Enter the same number as the display number, without spaces or punctuation. Use a valid phone number.';
+            'Re-enter this phone number so the displayed and dialed values use the same number.';
         if (!text(`numbers.${i}.label.hil`))
           errors[`numbers.${i}.label.hil`] = 'Add the Hiligaynon name for this line.';
       });

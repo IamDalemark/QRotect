@@ -22,8 +22,16 @@ import { publishItem, uploadMap } from '@/app/admin/content-actions';
 import { categoryIds, type Snapshot, type Contact } from '@/lib/directory/schema';
 import { itemErrors, type ItemKind, type FieldErrors } from '@/lib/admin/item-validation';
 import { categories, areas } from '@/lib/directory/labels';
+import { formatPhoneInput, prepareContactInput } from '@/lib/admin/phone-input';
+import { matchingPhone } from '@/lib/directory/phone';
 import { telephoneHref } from '@/lib/directory/calling';
 import { philippineDate } from '@/lib/directory/date';
+
+type Line = Contact['numbers'][number];
+type EditingLine = Line | (Omit<Line, 'display' | 'dial'> & { phone: string });
+type EditorDirectory = Omit<Snapshot, 'contacts'> & {
+  contacts: (Omit<Contact, 'numbers'> & { numbers: EditingLine[] })[];
+};
 
 type Props = {
   templates?: Record<Topic, Snapshot['guidance'][number]>;
@@ -46,6 +54,7 @@ function Field({
   placeholder,
   type = 'text',
   options,
+  preview,
 }: {
   name: string;
   label: string;
@@ -55,6 +64,7 @@ function Field({
   placeholder?: string;
   type?: string;
   options?: { value: string; label: string }[];
+  preview?: string;
 }) {
   const id = useId();
   const { errors, touch } = useContext(Fields);
@@ -99,6 +109,12 @@ function Field({
           placeholder={placeholder}
           inputMode={type === 'tel' ? 'tel' : undefined}
         />
+      )}
+      {preview !== undefined && (
+        <output className="phone-preview" htmlFor={id} aria-live="polite" aria-atomic="true">
+          <span>Public preview</span>
+          <strong>{preview || '—'}</strong>
+        </output>
       )}
       {error && (
         <p className="field-error" id={`${id}-error`}>
@@ -212,7 +228,7 @@ export function Workbench({
 }: Props) {
   const router = useRouter();
   const [template, setTemplate] = useState<Topic>('earthquake');
-  const [working, setWorking] = useState(initial);
+  const [working, setWorking] = useState<EditorDirectory>(initial);
   const [baseline, setBaseline] = useState(initial);
   const [revision, setRevision] = useState(initialRevision);
   const [received, setReceived] = useState(initialRevision);
@@ -270,7 +286,7 @@ export function Workbench({
       document.removeEventListener('click', navigate, true);
     };
   }, [dirty]);
-  function edit(change: (d: Snapshot) => void) {
+  function edit(change: (d: EditorDirectory) => void) {
     setWorking((previous) => {
       const d = structuredClone(previous);
       change(d);
@@ -281,7 +297,7 @@ export function Workbench({
     setMessage('');
     setSuccessful(false);
   }
-  function editContact(change: (d: Snapshot) => void) {
+  function editContact(change: (d: EditorDirectory) => void) {
     edit((d) => {
       change(d);
       d.contacts[ci].approved = false;
@@ -338,7 +354,7 @@ export function Workbench({
         : kind === 'quick-call'
           ? assignment
           : working.map;
-  const validation = itemErrors(kind, item);
+  const validation = itemErrors(kind, kind === 'contact' ? prepareContactInput(item) : item);
   const errors = {
     ...Object.fromEntries(
       Object.entries(validation).filter(([key]) => submitted || touched.includes(key)),
@@ -366,7 +382,7 @@ export function Workbench({
     )
       return;
     const value = remove ? null : item;
-    const fields = itemErrors(kind, value);
+    const fields = remove ? {} : validation;
     setSuccessful(false);
     setSubmitted(true);
     setServerErrors({});
@@ -417,7 +433,7 @@ export function Workbench({
     if (dirty && !window.confirm('Discard unpublished changes to this item?')) return;
     const id = crypto.randomUUID();
     setWorking(() => {
-      const d = structuredClone(baseline);
+      const d: EditorDirectory = structuredClone(baseline);
       if (type === 'contact')
         d.contacts.push({
           id,
@@ -432,8 +448,7 @@ export function Workbench({
             {
               id: crypto.randomUUID(),
               label: { en: 'Main line', hil: '' },
-              display: '',
-              dial: '',
+              phone: '',
               extension: '',
               channel: 'voice',
             },
@@ -733,30 +748,25 @@ export function Workbench({
                         hint="Name this line, for example Main line or After-hours line, in both languages."
                       />
                       <Field
-                        name={`numbers.${i}.display`}
-                        label="Display number"
-                        value={n.display}
-                        onChange={(v) =>
-                          editContact((d) => {
-                            d.contacts[ci].numbers[i].display = v;
-                          })
-                        }
-                        hint="Readable version shown to visitors. Spaces and parentheses are allowed."
-                        placeholder="Example: 0912 345 6789 or (033) 320 1234"
-                        type="tel"
-                      />
-                      <Field
                         name={`numbers.${i}.dial`}
-                        label="Phone number to dial"
-                        value={n.dial}
-                        onChange={(v) =>
+                        label="Phone number"
+                        value={'phone' in n ? n.phone : n.display}
+                        onChange={(phone) =>
                           editContact((d) => {
-                            d.contacts[ci].numbers[i].dial = v;
+                            const { id, label, extension, channel } = d.contacts[ci].numbers[i];
+                            d.contacts[ci].numbers[i] = { id, label, extension, channel, phone };
                           })
                         }
-                        hint="Examples: 09123456789 or +63333201234. Use one number with no spaces, hyphens or extension. Use Add alternate number for another line."
-                        placeholder="09123456789 or +63333201234"
+                        hint="Enter one number per line. Include the area code for landlines."
+                        placeholder="Example: 0912 345 6789"
                         type="tel"
+                        preview={
+                          'phone' in n
+                            ? (formatPhoneInput(n.phone)?.display ?? '')
+                            : matchingPhone(n.display, n.dial)
+                              ? n.display
+                              : ''
+                        }
                       />
                       <Field
                         name={`numbers.${i}.extension`}
@@ -808,8 +818,7 @@ export function Workbench({
                         d.contacts[ci].numbers.push({
                           id: crypto.randomUUID(),
                           label: { en: 'Alternate line', hil: '' },
-                          display: '',
-                          dial: '',
+                          phone: '',
                           extension: '',
                           channel: 'voice',
                         });
