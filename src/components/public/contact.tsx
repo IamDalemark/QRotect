@@ -1,15 +1,13 @@
 'use client';
-import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
-import { formatPhilippineDate } from '@/lib/directory/date';
+import { formatPhilippineDate, reviewDue } from '@/lib/directory/date';
 import { CopyNumber } from './copy-number';
 import { localized, type Contact } from '@/lib/directory/schema';
 import { usePublic } from './context';
 import { CallConfirmation } from './call-confirmation';
-export function ContactRow({ contact }: { contact: Contact }) {
+export function ContactRow({ contact, today }: { contact: Contact; today: string }) {
   const { t, language } = usePublic();
-  const [now] = useState(() => Date.now());
-  const due = contact.verifiedAt && now - Date.parse(contact.verifiedAt) > 30 * 86400000;
+  const due = reviewDue(contact.verifiedAt, today);
   return (
     <article className="contact-row">
       <div className="contact-identity">

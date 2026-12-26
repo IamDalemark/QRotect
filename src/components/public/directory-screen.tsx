@@ -4,6 +4,7 @@ import { useId, useState, useSyncExternalStore } from 'react';
 import { ArrowLeft, SlidersHorizontal } from 'lucide-react';
 import { categoryIds, localized, searchContacts, type Category } from '@/lib/directory/schema';
 import { categories, areas } from '@/lib/directory/labels';
+import { philippineDate } from '@/lib/directory/date';
 import { ContactRow } from './contact';
 import { usePublic } from './context';
 function subscribeQuery(callback: () => void) {
@@ -14,8 +15,28 @@ function subscribeQuery(callback: () => void) {
     window.removeEventListener('qrotect-query', callback);
   };
 }
+function subscribeDate(update: () => void) {
+  let timer: number;
+  function schedule() {
+    const midnight = Date.parse(philippineDate() + 'T00:00:00+08:00') + 86400000;
+    timer = window.setTimeout(
+      () => {
+        update();
+        schedule();
+      },
+      Math.max(0, midnight - Date.now()),
+    );
+  }
+  schedule();
+  document.addEventListener('visibilitychange', update);
+  return () => {
+    window.clearTimeout(timer);
+    document.removeEventListener('visibilitychange', update);
+  };
+}
 export function DirectoryScreen({ initialSearch }: { initialSearch: string }) {
   const { data, t, language } = usePublic();
+  const today = useSyncExternalStore(subscribeDate, philippineDate, () => '');
   const query = useSyncExternalStore(
     subscribeQuery,
     () => window.location.search,
@@ -119,7 +140,7 @@ export function DirectoryScreen({ initialSearch }: { initialSearch: string }) {
           {results.length} {t.results}
         </p>
         {results.map((c) => (
-          <ContactRow key={c.id} contact={c} />
+          <ContactRow key={c.id} contact={c} today={today} />
         ))}
         {!results.length && (
           <div className="empty-state">

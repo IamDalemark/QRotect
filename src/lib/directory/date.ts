@@ -21,3 +21,7 @@ export function formatPhilippineDate(value: string): string {
     year: 'numeric',
   }).format(instant);
 }
+
+export function reviewDue(verifiedAt: string, today: string) {
+  return Boolean(verifiedAt && today && Date.parse(today) - Date.parse(verifiedAt) > 30 * 86400000);
+}
