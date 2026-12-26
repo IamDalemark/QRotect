@@ -75,6 +75,8 @@ test('administrator publishes individual items with inline validation, reviewed 
   expect(
     (await (await page.request.get(`${adminOrigin}/api/public/snapshot`)).json()).contacts,
   ).toEqual([]);
+  await dial.fill('09123456788');
+  await expect(page.getByText(/Enter the same number as the display number/)).toBeVisible();
   await dial.fill('09123456789');
   await page.getByLabel('Last verified date (optional)', { exact: true }).fill('');
   await page
@@ -92,6 +94,10 @@ test('administrator publishes individual items with inline validation, reviewed 
   await page.screenshot({ path: '.local/browser-checks/admin-published.png' });
   const original = await (await page.request.get(`${adminOrigin}/api/public/snapshot`)).json();
   expect(original.contacts).toHaveLength(1);
+  expect(original.contacts[0].aliases).toEqual(['security', 'guard']);
+  const contactApproval = page.getByLabel('I checked this contact and both language versions', {
+    exact: true,
+  });
   expect(original.contacts[0]).toMatchObject({ source: '', verifiedAt: '', active: true });
   await page.reload();
   await expect(
@@ -124,6 +130,8 @@ test('administrator publishes individual items with inline validation, reviewed 
   await expect(manageQuickCalls).toBeInViewport();
   await page.setViewportSize(desktopViewport);
   await page.getByLabel('Category', { exact: true }).selectOption('police');
+  await expect(contactApproval).not.toBeChecked();
+  await contactApproval.check();
   await page.getByRole('button', { name: 'Publish contact', exact: true }).click();
   await expect(page.locator('.admin-status')).toContainText('Home quick call');
   expect(
@@ -253,7 +261,7 @@ test('administrator publishes individual items with inline validation, reviewed 
     'file contents must be a PNG',
   );
   const png =
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=';
+    'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADklEQVQImWP4DwYMEAoAU7oL9W/sIDEAAAAASUVORK5CYII=';
   const transfer = await page.evaluateHandle((image) => {
     const dt = new DataTransfer();
     const bytes = Uint8Array.from(atob(image), (c) => c.charCodeAt(0));
@@ -302,6 +310,8 @@ test('administrator publishes individual items with inline validation, reviewed 
   await expect(page.locator('.admin-status')).toContainText('Map removed');
   await page.getByRole('link', { name: 'Contacts', exact: true }).click();
   await page.getByLabel('Branch', { exact: true }).fill('Published correction');
+  await expect(contactApproval).not.toBeChecked();
+  await contactApproval.check();
   await page.getByRole('button', { name: 'Publish contact', exact: true }).click();
   await expect(page.locator('.admin-status')).toContainText('Contact published');
   const beforeDelete = await (await page.request.get(`${adminOrigin}/api/public/snapshot`)).json();

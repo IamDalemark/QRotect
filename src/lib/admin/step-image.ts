@@ -1,10 +1,11 @@
 import sharp from 'sharp';
 import { validImageFile } from '../directory/step-images';
 
-export async function optimizeStepImage(file: File) {
+async function readImage(file: File) {
   if (!validImageFile(file)) return null;
   try {
-    const input = sharp(await file.arrayBuffer(), {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const input = sharp(bytes, {
       limitInputPixels: 50_000_000,
       failOn: 'warning',
     });
@@ -15,6 +16,33 @@ export async function optimizeStepImage(file: File) {
       (pages ?? 1) > 1
     )
       return null;
+    return { input, bytes, format };
+  } catch {
+    return null;
+  }
+}
+
+export async function validateMap(file: File) {
+  const image = await readImage(file);
+  if (!image) return null;
+  try {
+    // Decode every pixel before storing the original at full resolution.
+    await image.input.stats();
+    return {
+      bytes: image.bytes,
+      contentType: file.type,
+      ext: image.format === 'jpeg' ? 'jpg' : image.format,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function optimizeStepImage(file: File) {
+  const image = await readImage(file);
+  if (!image) return null;
+  const { input } = image;
+  try {
     // Re-encode without metadata. Preserve the whole instruction, including edge details.
     return await input
       .autoOrient()

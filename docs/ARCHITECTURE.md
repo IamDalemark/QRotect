@@ -4,7 +4,7 @@
 
 ## Request paths
 
-Public pages are pre-rendered from a validated publication with 60-second incremental regeneration, then enhanced for filtering, language selection, call confirmation and online background updates. A shared Next.js Data Cache stores only validated public publications, keyed by Supabase URL and tagged for invalidation. It uses `unstable_cache` to retain the existing non-Cache-Components/Webpack setup; a Cache Components migration is separate work. No public authentication is required. Configured database errors never substitute demonstration fixtures. A failed page regeneration throws so Next.js retains the last successful page; a configured production build needs a readable publication source.
+Home, All contacts, About and the campus map use 60-second incremental regeneration. The Guide reads its query parameters on each request. All five use the same validated publication and background refresh. A shared Next.js Data Cache stores only validated public publications, keyed by Supabase URL and tagged for invalidation. It uses `unstable_cache` to retain the existing non-Cache-Components/Webpack setup; a Cache Components migration is separate work. No public authentication is required. Configured database errors never substitute demonstration fixtures. A failed page regeneration throws so Next.js retains the last successful page; a configured production build needs a readable publication source.
 
 | Route                                                                  | Responsibility                                                            |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -43,7 +43,7 @@ Older v1 snapshots without this field remain readable. Known legacy fixture IDs 
 
 ## Images and calling boundaries
 
-Map storage is private. Uploads accept PNG/JPEG/WebP signatures up to 5 MB. Public reads require a reference in the current published snapshot. Structured text is rendered through React; arbitrary guidance HTML is not accepted.
+Map storage is private. The server decodes each PNG, JPEG or WebP map before saving the full-resolution original. Maps must be still images up to 5 MB and 50 million pixels. Public reads require a reference in the current published snapshot. Structured text is rendered through React; arbitrary guidance HTML is not accepted.
 
 Voice actions open an accessible confirmation showing the selected agency, branch, line label, displayed number and extension. A completed swipe release or the visible keyboard/tap alternative activates a validated `tel:` link synchronously within that user event. Text-only entries have no call control. All-zero legacy placeholders are rejected. The owner-requested `09123456789` remains callable. Display formatting, dial values and extensions remain distinct; only the raw dial value enters the URL. No connection/completion status is inferred. See CALLING.md.
 
@@ -65,7 +65,7 @@ For previously installed versions, `public/sw.js` is a static retirement worker 
 
 ## Configuration
 
-`.env.example` documents the project URL, publishable key and canonical site origin. Static HTML is tied to its build-time source. Local sample/admin preview scripts build using their selected source before starting; run one review environment at a time because they share `.next`. The full browser runner builds and tests sample/public and local/admin phases sequentially. Server helpers accept server-only `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` overrides so local review processes can override frozen public build settings. The sample review process sets server-only `QROTECT_REVIEW_MODE=sample`; no visitor control enables it. The optional browser client uses normal Next.js build-time public variables. Secret/service-role keys never belong in public variables. Local review tooling reads temporary local management keys into process memory and never prints them.
+`.env.example` documents the project URL, publishable key and canonical site origin. Static HTML is tied to its build-time source. Local sample/admin preview scripts build using their selected source before starting; run one review environment at a time because they share `.next`. The full browser runner builds and tests sample/public and local/admin phases sequentially. Server helpers accept server-only `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` overrides so local review processes can override frozen public build settings. The sample review process sets server-only `QROTECT_REVIEW_MODE=sample`; no visitor control enables it. Outside explicit sample mode, missing database settings show the unavailable state and both health and snapshot requests return HTTP 503. Secret/service-role keys never belong in public variables. Local review tooling reads temporary local management keys into process memory and never prints them.
 
 The build uses Next.js with Webpack; Serwist is no longer a dependency.
 

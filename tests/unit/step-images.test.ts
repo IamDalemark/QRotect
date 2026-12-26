@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { expect, it } from 'vitest';
-import { optimizeStepImage } from '../../src/lib/admin/step-image';
+import { optimizeStepImage, validateMap } from '../../src/lib/admin/step-image';
 import { imageLimit, stepImage, validImageFile } from '../../src/lib/directory/step-images';
 
 it.each(['png', 'jpeg', 'webp'] as const)(
@@ -49,4 +49,15 @@ it('accepts only library IDs or a single generated WebP filename', () => {
     name + '?x=1',
   ])
     expect(stepImage.safeParse(invalid).success).toBe(false);
+});
+
+it('rejects a map with a readable header but damaged pixels', async () => {
+  const bad = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=',
+    'base64',
+  );
+  expect((await sharp(bad).metadata()).format).toBe('png');
+  expect(
+    await validateMap(new File([new Uint8Array(bad)], 'map.png', { type: 'image/png' })),
+  ).toBeNull();
 });

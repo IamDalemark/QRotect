@@ -1,69 +1,12 @@
 'use server';
-import { optimizeStepImage } from '@/lib/admin/step-image';
+import { optimizeStepImage, validateMap } from '@/lib/admin/step-image';
 import { uploadName } from '@/lib/directory/step-images';
 import { revalidatePath, updateTag } from 'next/cache';
 import { currentSnapshot, PUBLIC_SNAPSHOT_TAG } from '@/lib/directory/server';
 import { requireAdmin } from '@/lib/admin/auth';
-import { snapshotSchema, publicationIssues, workingDirectoryIssues } from '@/lib/directory/schema';
 import { z } from 'zod';
 import { itemErrors, itemSchemas, type FieldErrors } from '@/lib/admin/item-validation';
 import type { Json } from '@/lib/supabase/database.types';
-export async function saveDraft(input: unknown, revision: number) {
-  const { client } = await requireAdmin();
-  const parsed = snapshotSchema.safeParse(input);
-  if (!parsed.success)
-    return {
-      ok: false,
-      message: parsed.error.issues
-        .map((i) => `${i.path.join('.')}: ${i.message}`)
-        .slice(0, 5)
-        .join(' '),
-    };
-  if (parsed.data.fixture || !Number.isSafeInteger(revision) || revision < 0)
-    return { ok: false, message: 'Invalid draft or revision.' };
-  const issues = workingDirectoryIssues(parsed.data);
-  if (issues.length) return { ok: false, message: issues.join(' ') };
-  const { data, error } = await client.rpc('save_directory', {
-    document: parsed.data,
-    expected_revision: revision,
-  });
-  return error
-    ? {
-        ok: false,
-        message:
-          error.code === '40001'
-            ? 'Another administrator saved changes. Reload before saving.'
-            : 'Save failed. Check the content and reconnect before trying again.',
-      }
-    : {
-        ok: true,
-        message: 'Draft saved. Public content is unchanged until publication.',
-        revision: data,
-      };
-}
-export async function publishDraft(revision: number) {
-  const { client } = await requireAdmin();
-  if (!Number.isSafeInteger(revision) || revision < 0)
-    return { ok: false, message: 'Invalid revision.' };
-  const { data: draft, error: loadError } = await client.rpc('get_directory_draft').single();
-  if (loadError || !draft || draft.revision !== revision)
-    return {
-      ok: false,
-      message: 'The draft changed or could not be loaded. Reload before publishing.',
-    };
-  const parsed = snapshotSchema.safeParse(draft.payload);
-  if (!parsed.success) return { ok: false, message: 'The saved draft is invalid.' };
-  const issues = publicationIssues(parsed.data);
-  if (issues.length) return { ok: false, message: issues.join(' ') };
-  const { error } = await client.rpc('publish_directory', { expected_revision: revision });
-  if (error)
-    return {
-      ok: false,
-      message:
-        'Publication failed. The current public version remains unchanged. Reload and try again.',
-    };
-  return refreshPublication('Published');
-}
 export async function restorePublication(id: string, revision: number) {
   const { client } = await requireAdmin();
   if (!z.uuid().safeParse(id).success || !Number.isSafeInteger(revision))
@@ -82,21 +25,18 @@ export async function restorePublication(id: string, revision: number) {
 export async function uploadMap(form: FormData) {
   const { client } = await requireAdmin();
   const file = form.get('file');
-  if (!(file instanceof File) || file.size > 5 * 1024 * 1024 || !file.size)
-    return { ok: false, message: 'Choose a PNG, JPEG, or WebP image up to 5 MB.' };
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const png = bytes.slice(0, 8).join(',') === '137,80,78,71,13,10,26,10';
-  const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
-  const webp =
-    String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
-    String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
-  if (!png && !jpeg && !webp)
-    return { ok: false, message: 'The file contents must be a PNG, JPEG, or WebP image.' };
+  const image = file instanceof File && (await validateMap(file));
+  if (!image)
+    return {
+      ok: false,
+      message:
+        'The file contents must be a PNG, JPEG, or WebP image up to 5 MB that can be opened.',
+    };
+  const { bytes, ext } = image;
   const id = crypto.randomUUID(),
-    ext = png ? 'png' : jpeg ? 'jpg' : 'webp',
     assetPath = `${id}.${ext}`;
   const { error } = await client.storage.from('campus-maps').upload(assetPath, bytes, {
-    contentType: png ? 'image/png' : jpeg ? 'image/jpeg' : 'image/webp',
+    contentType: image.contentType,
     upsert: false,
   });
   return error
