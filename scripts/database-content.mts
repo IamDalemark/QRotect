@@ -142,7 +142,7 @@ export function validateTarget(
 }
 
 // Uses the operator's database privileges; no application administrator is needed.
-export async function resetContent(db: pg.Client) {
+async function resetContent(db: pg.Client) {
   await db.query(`truncate table public.quick_call_assignments, public.contact_numbers,
     public.contacts, public.guidance, public.campus_maps,
     public.audit_events, public.publications`);

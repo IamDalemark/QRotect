@@ -339,25 +339,6 @@ textarea::placeholder {
   color: var(--color-muted);
   opacity: 1;
 }
-.section-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 20px;
-  align-items: center;
-  border-bottom: 1px solid var(--color-divider);
-  padding-bottom: 12px;
-}
-.section-heading h2 {
-  margin: 0;
-}
-.section-heading a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  font-size: 0.9rem;
-}
 .contact-row {
   padding: 26px 0 16px;
   border-bottom: 1px solid var(--color-divider);
@@ -545,10 +526,6 @@ textarea::placeholder {
 }
 .dialog-panel .phone-number {
   margin-bottom: 24px;
-}
-.dialog-agency {
-  font-weight: 700;
-  margin-top: 24px;
 }
 .icon-button {
   display: inline-flex;
@@ -988,13 +965,6 @@ textarea::placeholder {
   .number-actions .button {
     flex: 1;
   }
-  .section-heading {
-    align-items: flex-start;
-  }
-  .section-heading a {
-    white-space: nowrap;
-    font-size: 0.8rem;
-  }
   .footer-inner {
     flex-direction: column;
     align-items: flex-start;
@@ -1349,26 +1319,10 @@ textarea::placeholder {
   margin-top: 2px;
   accent-color: var(--color-primary);
 }
-.guide-editor {
-  padding-block: 28px;
-  border-bottom: 1px solid var(--color-divider);
-  margin-bottom: 24px;
-}
-.admin-section-title {
-  margin-top: 34px;
-}
 .admin-map-preview {
   max-width: 100%;
   max-height: 400px;
   object-fit: contain;
-}
-.validation-list {
-  padding-left: 22px;
-  color: var(--color-caution);
-  margin-block: 24px;
-}
-.validation-list li {
-  margin-bottom: 12px;
 }
 .history-row {
   padding-block: 20px;
