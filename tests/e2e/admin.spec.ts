@@ -211,6 +211,39 @@ test('administrator publishes individual items with inline validation, reviewed 
   await publicGuide.goto(`${adminOrigin}/guidance`);
   await expect(publicGuide.locator('.visual-steps')).toContainText('Example title');
   await expect(publicGuide.locator('.visual-steps img')).toHaveAttribute('src', /drop-v1/);
+  const fileInput = picker.locator('input[type=file]');
+  await fileInput.setInputFiles({
+    name: 'invalid.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('<svg/>'),
+  });
+  await expect(picker.getByRole('alert')).toContainText('readable');
+  await expect(approval).toBeChecked();
+  await fileInput.setInputFiles('public/illustrations/fire/alarm-v1.webp');
+  const preview = picker.locator('.step-upload img');
+  await expect(preview).toBeVisible();
+  await expect(approval).not.toBeChecked();
+  const privateUrl = (await preview.getAttribute('src'))!;
+  const publicUrl = new URL(privateUrl, adminOrigin).href.replace('/admin/', '/public/');
+  expect((await page.request.get(publicUrl)).status()).toBe(404);
+  await approval.check();
+  await page.getByRole('button', { name: 'Publish guidance', exact: true }).click();
+  await expect(page.locator('.admin-status')).toContainText('Guidance published');
+  const uploaded = await page.request.get(publicUrl);
+  expect(uploaded.status()).toBe(200);
+  expect(uploaded.headers()['content-type']).toBe('image/webp');
+  await publicGuide.reload();
+  await expect(publicGuide.locator('.visual-steps img')).toHaveJSProperty('src', publicUrl);
+  await picker.getByRole('button', { name: 'Remove image' }).click();
+  await expect(approval).not.toBeChecked();
+  await expect(picker.getByRole('button', { name: 'No image' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await approval.check();
+  await page.getByRole('button', { name: 'Publish guidance', exact: true }).click();
+  await expect(page.locator('.admin-status')).toContainText('Guidance published');
+  expect((await page.request.get(publicUrl)).status()).toBe(404);
   await publicGuide.close();
   await page.getByRole('link', { name: 'Campus map', exact: true }).click();
   await page

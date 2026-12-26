@@ -1,5 +1,5 @@
 import { philippineDate } from '@/lib/directory/date';
-import { illustrationIds } from './illustrations';
+import { stepImage } from './step-images';
 import { z } from 'zod';
 
 export const categoryIds = ['police', 'fire', 'medical', 'hospital', 'disaster', 'school'] as const;
@@ -42,7 +42,7 @@ export const demoGuidanceAuthorization = 'Owner-authorized demo';
 const stepHeading = z.string().trim().min(1).max(100).regex(/\S/);
 export const guideStepSchema = bilingualSchema.extend({
   title: z.object({ en: stepHeading, hil: stepHeading }).strict().optional(),
-  illustrationId: z.enum(illustrationIds).optional(),
+  illustrationId: stepImage.optional(),
 });
 export type GuideStep = z.infer<typeof guideStepSchema>;
 export const guideSchema = z

@@ -138,15 +138,17 @@ try {
   const current = (
     await db.query('select public._directory_document() payload from public.directory_drafts')
   ).rows[0].payload;
-  const uploaded = (
-    await db.query(
-      "select name from storage.objects where bucket_id='campus-maps' and owner_id=$1",
-      [userId],
-    )
-  ).rows.map((r: { name: string }) => r.name);
-  if (uploaded.length) {
-    const { error } = await admin.storage.from('campus-maps').remove(uploaded);
-    if (error) throw new Error('Test-map cleanup failed');
+  for (const bucket of ['campus-maps', 'guide-images']) {
+    const uploaded = (
+      await db.query('select name from storage.objects where bucket_id=$1 and owner_id=$2', [
+        bucket,
+        userId,
+      ])
+    ).rows.map((r: { name: string }) => r.name);
+    if (uploaded.length) {
+      const { error } = await admin.storage.from(bucket).remove(uploaded);
+      if (error) throw new Error('Test image cleanup failed for ' + bucket);
+    }
   }
   await db.query('begin');
   try {

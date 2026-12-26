@@ -6,7 +6,9 @@ import {
   topics,
   type Topic,
 } from '@/lib/directory/guide-templates';
-import { useState } from 'react';
+import { StepUpload } from './step-upload';
+import { isLibraryImage, type StepImage } from '@/lib/directory/step-images';
+import { useState, type TransitionStartFunction } from 'react';
 import { type IllustrationId, illustrations } from '@/lib/directory/illustrations';
 import { categoryIds, localized, type Language, type Snapshot } from '@/lib/directory/schema';
 import { GuideIllustration, GuideSteps } from '../guide-steps';
@@ -25,17 +27,21 @@ export function TopicOptions() {
 
 export function IllustrationPicker({
   step,
+  start,
+  pending,
   defaultImage,
   value,
   onChange,
 }: {
   step: number;
-  defaultImage?: IllustrationId;
-  value?: IllustrationId;
-  onChange: (id?: IllustrationId) => void;
+  start: TransitionStartFunction;
+  pending: boolean;
+  defaultImage?: StepImage;
+  value?: StepImage;
+  onChange: (id?: StepImage) => void;
 }) {
   const [group, setGroup] = useState<Topic>(() => {
-    const image = value ?? defaultImage;
+    const image = value && isLibraryImage(value) ? value : defaultImage;
     return (
       topics.find((topic) => guideTopics[topic].images.some((id) => id === image)) ?? 'earthquake'
     );
@@ -50,10 +56,10 @@ export function IllustrationPicker({
           <TopicOptions />
         </select>
       </label>
-      {value && !choices.includes(value) && (
+      {value && isLibraryImage(value) && !choices.includes(value) && (
         <p className="field-hint">Current image: {illustrations[value].label}</p>
       )}
-      <div>
+      <div className="image-library">
         <button type="button" aria-pressed={!value} onClick={() => onChange()}>
           No image
         </button>
@@ -64,6 +70,14 @@ export function IllustrationPicker({
           </button>
         ))}
       </div>
+      <StepUpload
+        key={value ?? 'none'}
+        step={step}
+        start={start}
+        pending={pending}
+        value={value && !isLibraryImage(value) ? value : undefined}
+        onChange={onChange}
+      />
     </fieldset>
   );
 }
@@ -82,7 +96,7 @@ export function GuidePreview({ guide }: { guide: Snapshot['guidance'][number] })
       </label>
       <div className="guide" lang={language}>
         <h3>{localized(guide.title, language)}</h3>
-        <GuideSteps language={language} steps={guide.steps} />
+        <GuideSteps preview language={language} steps={guide.steps} />
       </div>
     </details>
   );

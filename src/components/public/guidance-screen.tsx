@@ -22,7 +22,7 @@ export function GuidanceScreen({
   localReview?: boolean;
   example?: Snapshot['guidance'][number];
 }) {
-  const { data, t, language } = usePublic();
+  const { data, t, language, preview } = usePublic();
   const mock = localReview && data?.fixture;
   const guides = example
     ? [example]
@@ -60,7 +60,7 @@ export function GuidanceScreen({
             {topics.map((topic) => (
               <div className="guide" key={topic.id}>
                 <h3>{localized(topic.title, language)}</h3>
-                <GuideSteps steps={topic.steps} language={language} />
+                <GuideSteps preview={preview} steps={topic.steps} language={language} />
                 {!example && topic.approved && topic.reviewer !== demoGuidanceAuthorization && (
                   <p>
                     <time dateTime={topic.reviewedAt}>

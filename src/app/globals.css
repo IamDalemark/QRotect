@@ -654,6 +654,8 @@ textarea::placeholder {
   min-width: 0;
 }
 .visual-steps img {
+  max-height: 20rem;
+  object-fit: contain;
   width: min(100%, 17rem);
   align-self: center;
   height: auto;
@@ -749,13 +751,13 @@ textarea::placeholder {
   max-width: 16rem;
   margin-bottom: 12px;
 }
-.illustration-picker > div {
+.illustration-picker > .image-library {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 @media (max-width: 600px) {
-  .illustration-picker > div {
+  .illustration-picker > .image-library {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -778,6 +780,41 @@ textarea::placeholder {
   width: 100%;
   max-width: 8rem;
   margin: 0 auto 4px;
+}
+.step-upload {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  border: 2px dashed var(--color-divider);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-top: 12px;
+}
+.step-upload.is-dragging {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+.step-upload .upload-copy {
+  flex: 1 1 210px;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+.step-upload img {
+  max-height: 96px;
+  object-fit: contain;
+  margin: 0;
+}
+.step-upload button {
+  color: var(--color-primary);
+  background: white;
+}
+.step-upload button:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+.step-upload button:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 .guide-preview summary {
   cursor: pointer;

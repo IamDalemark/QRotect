@@ -2,16 +2,22 @@
 import Image from 'next/image';
 import { useState } from 'react';
 import { localized, type GuideStep, type Language } from '@/lib/directory/schema';
-import { illustrations, type IllustrationId } from '@/lib/directory/illustrations';
+import { isLibraryImage, type StepImage } from '@/lib/directory/step-images';
+import { illustrations } from '@/lib/directory/illustrations';
 
-export function GuideIllustration({ id }: { id: IllustrationId }) {
+export function GuideIllustration({ id, preview = false }: { id: StepImage; preview?: boolean }) {
   const [failed, setFailed] = useState(false);
-  if (failed) return null;
+  if (failed)
+    return preview ? <span role="alert">Image unavailable. Try uploading it again.</span> : null;
   // The adjacent instruction includes the complete action, even without artwork.
   return (
     <Image
       unoptimized
-      src={illustrations[id].src}
+      src={
+        isLibraryImage(id)
+          ? illustrations[id].src
+          : `/api/${preview ? 'admin' : 'public'}/guide-images?id=${id}`
+      }
       width={784}
       height={560}
       alt=""
@@ -20,14 +26,26 @@ export function GuideIllustration({ id }: { id: IllustrationId }) {
   );
 }
 
-export function GuideSteps({ steps, language }: { steps: GuideStep[]; language: Language }) {
+export function GuideSteps({
+  steps,
+  language,
+  preview = false,
+}: {
+  preview?: boolean;
+  steps: GuideStep[];
+  language: Language;
+}) {
   const illustrated = steps.some((step) => step.illustrationId);
   return (
     <ol role="list" className={illustrated ? 'visual-steps' : 'written-steps'}>
       {steps.map((step, index) => (
         <li key={index}>
           {step.illustrationId && (
-            <GuideIllustration key={step.illustrationId} id={step.illustrationId} />
+            <GuideIllustration
+              preview={preview}
+              key={step.illustrationId}
+              id={step.illustrationId}
+            />
           )}
           <div>
             <div className="step-heading">

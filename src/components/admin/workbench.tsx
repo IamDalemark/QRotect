@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- authenticated original map preview */
 'use client';
 import { GuidePreview, IllustrationPicker, TopicOptions } from './guide-tools';
+import { isLibraryImage } from '@/lib/directory/step-images';
 import type { Topic } from '@/lib/directory/guide-templates';
 import { AdminLink } from './admin-shell';
 import { useUnpublishedEdits } from './unpublished-edits';
@@ -913,11 +914,15 @@ export function Workbench({
                         hint="Use the reviewed instructions supplied by the school or official source."
                       />
                       <IllustrationPicker
-                        key={guide.id + ':' + (s.illustrationId ?? 'none')}
+                        key={guide.id + ':' + guide.steps.length}
                         defaultImage={
-                          guide.steps.find((step) => step.illustrationId)?.illustrationId
+                          guide.steps.find(
+                            (step) => step.illustrationId && isLibraryImage(step.illustrationId),
+                          )?.illustrationId
                         }
                         step={i + 1}
+                        start={start}
+                        pending={pending}
                         value={s.illustrationId}
                         onChange={(id) =>
                           editGuidance((topic) => {

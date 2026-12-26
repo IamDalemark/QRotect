@@ -1,4 +1,6 @@
 'use server';
+import { optimizeStepImage } from '@/lib/admin/step-image';
+import { uploadName } from '@/lib/directory/step-images';
 import { revalidatePath, updateTag } from 'next/cache';
 import { currentSnapshot, PUBLIC_SNAPSHOT_TAG } from '@/lib/directory/server';
 import { requireAdmin } from '@/lib/admin/auth';
@@ -178,4 +180,19 @@ export async function publishItem(
     'quick-call': 'Assignment published',
   }[type];
   return { ...(await refreshPublication(label)), revision: data };
+}
+
+export async function uploadStepImage(form: FormData) {
+  const { client } = await requireAdmin();
+  const file = form.get('file');
+  const bytes = file instanceof File && (await optimizeStepImage(file));
+  if (!bytes) return { error: 'Choose a readable, still PNG, JPEG or WebP image up to 5 MB.' };
+  const id = uploadName.parse(`${crypto.randomUUID()}.webp`);
+  const { error } = await client.storage.from('guide-images').upload(id, bytes, {
+    contentType: 'image/webp',
+    cacheControl: '0',
+    upsert: false,
+  });
+  if (error) return { error: 'Upload failed. Check your connection and try again.' };
+  return { id };
 }
