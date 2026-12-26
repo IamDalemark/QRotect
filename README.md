@@ -36,7 +36,7 @@ pnpm setup:local
 pnpm review:admin
 ```
 
-Open [local administration](http://localhost:3102/admin). The one-time setup creates a **local-only** administrator and saves its generated credentials to `.local/administrator.txt`. It sends no email and preserves existing environment files. On later runs, reuse that file and skip setup. The connected public site at [port 3102](http://localhost:3102) stays empty until reviewed content is explicitly published. Stop this server before rebuilding for sample mode on port 3100.
+Open [local administration](http://localhost:3102/admin). The one-time setup creates a **local-only** administrator and saves its generated credentials to `.local/administrator.txt`. It sends no email and preserves existing environment files. On later runs, reuse that file and skip setup. For an optional illustrated demo, run `pnpm seed:local` once after setup and before `pnpm review:admin`. It requires an empty local directory and refuses to overwrite existing content. Open [Get help](http://127.0.0.1:3102/) and choose **What to do** on any category. The mock uses 12 demo contacts, six quick calls and nine illustrated guides. It omits the hosted map. The guides remain unapproved and use labeled English fallbacks pending translation. The fixture creation date fills the required date field. Only the local review server displays unapproved fixture guides. Stop this server before rebuilding for sample mode on port 3100.
 
 For ordinary development, use `pnpm dev`. It reads the configured environment files; review scripts instead explicitly select sample mode or the local database.
 
@@ -52,6 +52,7 @@ Builds retain Webpack. Normal server-side publication caching remains for perfor
 | `pnpm build` / `pnpm start`     | Production build / server                                                 |
 | `pnpm review:sample`            | Isolated sample directory on port 3100                                    |
 | `pnpm setup:local`              | Create the local review administrator once                                |
+| `pnpm seed:local`               | Install the illustrated mock in an empty local Supabase directory         |
 | `pnpm review:admin`             | Local database review on port 3102                                        |
 | `pnpm check`                    | Prettier, ESLint, TypeScript, production build                            |
 | `pnpm test`                     | Schema, search, phone, publication refresh, and legacy cleanup unit tests |

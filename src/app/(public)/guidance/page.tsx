@@ -12,11 +12,17 @@ import {
 export default async function Page({ searchParams }: PageProps<'/guidance'>) {
   const localReview =
     process.env.QROTECT_REVIEW_MODE === 'local' &&
-    process.env.SUPABASE_URL?.startsWith('http://127.0.0.1:');
+    /^http:\/\/127\.0\.0\.1:\d+\/?$/.test(process.env.SUPABASE_URL ?? '');
   const { category, preview } = await searchParams;
   const requested = localReview ? preview : undefined;
   const topic = topics.find((key) => key === requested);
-  if (!topic) return <GuidanceScreen category={categoryIds.find((id) => id === category)} />;
+  if (!topic)
+    return (
+      <GuidanceScreen
+        localReview={localReview}
+        category={categoryIds.find((id) => id === category)}
+      />
+    );
   const active = topicCategory(topic);
   const related = topicsFor(active);
   return (

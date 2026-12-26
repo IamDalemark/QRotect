@@ -24,6 +24,7 @@
     "review:admin": "tsx scripts/preview-admin.mts",
     "supabase:check": "tsx scripts/check-supabase.mts",
     "supabase:prepare": "tsx scripts/prepare-supabase.mts",
+    "seed:local": "tsx scripts/seed-local-mock.mts",
     "seed:demo": "tsx scripts/seed-demo-contacts.mts",
     "analyze": "ANALYZE=true pnpm build",
     "perf:mobile": "tsx scripts/measure-performance.mts",

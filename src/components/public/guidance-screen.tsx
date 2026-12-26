@@ -16,12 +16,17 @@ import { usePublic } from './context';
 export function GuidanceScreen({
   category,
   example,
+  localReview = false,
 }: {
   category?: Category;
+  localReview?: boolean;
   example?: Snapshot['guidance'][number];
 }) {
   const { data, t, language } = usePublic();
-  const guides = example ? [example] : (data?.guidance.filter((guide) => guide.approved) ?? []);
+  const mock = localReview && data?.fixture;
+  const guides = example
+    ? [example]
+    : (data?.guidance.filter((guide) => guide.approved || mock) ?? []);
   const visibleCategories = category
     ? [category]
     : categoryIds.filter((id) => guides.some((guide) => guide.category === id));
@@ -38,7 +43,7 @@ export function GuidanceScreen({
           </a>
         )}
       </div>
-      {example && (
+      {(example || mock) && (
         <p className="guide-notice">Local preview only. Translation and safety review pending.</p>
       )}
       {visibleCategories.length === 0 && <p>{t.noGuidance}</p>}
@@ -54,7 +59,7 @@ export function GuidanceScreen({
               <div className="guide" key={topic.id}>
                 <h3>{localized(topic.title, language)}</h3>
                 <GuideSteps steps={topic.steps} language={language} />
-                {!example && topic.reviewer !== demoGuidanceAuthorization && (
+                {!example && topic.approved && topic.reviewer !== demoGuidanceAuthorization && (
                   <p>
                     <time dateTime={topic.reviewedAt}>
                       {formatPhilippineDate(topic.reviewedAt)}
