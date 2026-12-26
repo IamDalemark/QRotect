@@ -141,7 +141,7 @@ test('administrator publishes individual items with inline validation, reviewed 
   await expect(page.locator('.guide-preview .visual-steps img')).toHaveCount(3);
   await expect(page.locator('.guide-preview')).toContainText('Hold on');
   await page.getByLabel('Preview language').selectOption('hil');
-  await expect(page.locator('.guide-preview')).toContainText('Drop (English)');
+  await expect(page.locator('.guide-preview')).toContainText('Yuko. Kon ara ka sa sulod');
   const picker = page.getByRole('group', { name: 'Step 1 illustration' });
   const approval = page.getByLabel('The reviewer approved this topic and both language versions', {
     exact: true,
@@ -151,13 +151,15 @@ test('administrator publishes individual items with inline validation, reviewed 
   await expect(approval).not.toBeChecked();
   await expect(page.locator('.guide-preview .visual-steps img')).toHaveCount(2);
   await picker.getByLabel('Image collection').selectOption('fire');
-  await picker.getByRole('button', { name: 'Get out' }).click();
-  await expect(page.locator('.guide-preview img').first()).toHaveAttribute('src', /fire\/exit-v1/);
+  await picker.getByRole('button', { name: 'Raise the alarm' }).click();
+  await expect(page.locator('.guide-preview img').first()).toHaveAttribute('src', /fire\/alarm-v1/);
   await picker.getByLabel('Image collection').selectOption('earthquake');
   await picker.getByRole('button', { name: 'Cover' }).click();
   await expect(page.locator('.guide-preview img').first()).toHaveAttribute('src', /cover-v1/);
   await page.getByRole('button', { name: 'Publish guidance', exact: true }).click();
-  await expect(page.locator('[name="steps.0.title.hil"]')).toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    page.getByLabel('Reviewer', { exact: true }).filter({ visible: true }),
+  ).toHaveAttribute('aria-invalid', 'true');
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Add guidance topic', exact: true }).click();
   await page.getByRole('button', { name: 'Publish guidance', exact: true }).click();
@@ -187,7 +189,7 @@ test('administrator publishes individual items with inline validation, reviewed 
     .fill('https://example.test/guide');
   await page.locator('[name="steps.0.title.en"]').fill('Example title');
   await page.locator('[name="steps.0.title.hil"]').fill('Test nga titulo');
-  await picker.getByRole('button', { name: 'Drop' }).click();
+  await picker.getByRole('button', { name: 'Duck' }).click();
   await page
     .getByLabel('Reviewer', { exact: true })
     .filter({ visible: true })

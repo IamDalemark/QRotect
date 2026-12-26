@@ -1,7 +1,13 @@
 'use client';
-import { guideCategories, topicsFor, topicNames } from '@/lib/directory/guide-templates';
+import {
+  guideCategories,
+  topicsFor,
+  guideTopics,
+  topics,
+  type Topic,
+} from '@/lib/directory/guide-templates';
 import { useState } from 'react';
-import { type IllustrationId, illustrations, illustrationIds } from '@/lib/directory/illustrations';
+import { type IllustrationId, illustrations } from '@/lib/directory/illustrations';
 import { categoryIds, localized, type Language, type Snapshot } from '@/lib/directory/schema';
 import { GuideIllustration, GuideSteps } from '../guide-steps';
 
@@ -10,7 +16,7 @@ export function TopicOptions() {
     <optgroup key={category} label={guideCategories[category]}>
       {topicsFor(category).map((topic) => (
         <option key={topic} value={topic}>
-          {topicNames[topic]}
+          {guideTopics[topic].name}
         </option>
       ))}
     </optgroup>
@@ -28,14 +34,19 @@ export function IllustrationPicker({
   value?: IllustrationId;
   onChange: (id?: IllustrationId) => void;
 }) {
-  const [group, setGroup] = useState(() => (value ?? defaultImage ?? 'earthquake').split('-')[0]);
-  const choices = illustrationIds.filter((id) => id.startsWith(group + '-'));
+  const [group, setGroup] = useState<Topic>(() => {
+    const image = value ?? defaultImage;
+    return (
+      topics.find((topic) => guideTopics[topic].images.some((id) => id === image)) ?? 'earthquake'
+    );
+  });
+  const choices: readonly IllustrationId[] = guideTopics[group].images;
   return (
     <fieldset className="illustration-picker">
       <legend>Step {step} illustration</legend>
       <label>
         Image collection
-        <select value={group} onChange={(e) => setGroup(e.target.value)}>
+        <select value={group} onChange={(e) => setGroup(e.target.value as Topic)}>
           <TopicOptions />
         </select>
       </label>

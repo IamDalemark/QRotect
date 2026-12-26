@@ -1,5 +1,5 @@
 import {
-  guideTemplate,
+  guideTopics,
   topics,
   topicsFor,
   guideCategories,
@@ -7,12 +7,12 @@ import {
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { itemErrors } from '../../src/lib/admin/item-validation';
-import { earthquakeTemplate } from '../../src/lib/directory/earthquake';
+import { guideTemplate, demoTemplates } from '../../src/lib/directory/demo-guidance';
 import { illustrations, illustrationIds } from '../../src/lib/directory/illustrations';
 import { categoryIds, guideStepSchema } from '../../src/lib/directory/schema';
 
-it('keeps the earthquake template unpublished and requires real review and translations', () => {
-  const guide = earthquakeTemplate(crypto.randomUUID());
+it('keeps the earthquake template unpublished and requires a new review', () => {
+  const guide = demoTemplates().earthquake;
   expect(guide.approved).toBe(false);
   expect(guide.steps.map((s) => s.illustrationId)).toEqual([
     'earthquake-drop-v1',
@@ -20,8 +20,6 @@ it('keeps the earthquake template unpublished and requires real review and trans
     'earthquake-hold-on-v1',
   ]);
   expect(itemErrors('guidance', guide)).toMatchObject({
-    'steps.0.title.hil': expect.any(String),
-    'steps.2.hil': expect.any(String),
     approved: expect.any(String),
     reviewer: expect.any(String),
     reviewedAt: expect.any(String),
@@ -57,16 +55,12 @@ it.each(topics)('provides matching images and requires review for %s', (topic) =
   expect(guide.id).toBe(id);
   expect(guide.approved).toBe(false);
   expect(guide.source).toMatch(/^https:\/\//);
-  expect(guide.steps).toHaveLength(3);
-  expect(guide.steps.map((s) => s.illustrationId)).toEqual(
-    illustrationIds.filter((key) => key.startsWith(topic + '-')),
-  );
+  expect(guide.steps).toHaveLength(topic === 'extinguisher' ? 6 : 3);
+  expect(guide.steps.map((s) => s.illustrationId)).toEqual(guideTopics[topic].images);
   const errors = itemErrors('guidance', guide);
-  for (const [i, step] of guide.steps.entries()) {
+  for (const step of guide.steps) {
     expect(step.en).toBeTruthy();
-    expect(step.title?.en).toBeTruthy();
-    expect(errors[`steps.${i}.hil`]).toBeTruthy();
-    expect(errors[`steps.${i}.title.hil`]).toBeTruthy();
+    expect(step.hil).toBeTruthy();
   }
   expect(errors.approved).toBeTruthy();
   guide.steps[0].en = 'Local edit';
@@ -75,7 +69,8 @@ it.each(topics)('provides matching images and requires review for %s', (topic) =
 
 it('groups every guide under one of the six existing contact categories', () => {
   expect(Object.keys(guideCategories)).toEqual([...categoryIds]);
-  expect(topicsFor('disaster')).toEqual(['earthquake', 'flood', 'typhoon', 'electrical']);
+  expect(topicsFor('disaster')).toEqual(['earthquake', 'flood']);
+  expect(topicsFor('fire')).toEqual(['fire', 'extinguisher']);
   for (const category of categoryIds) {
     const group = topicsFor(category);
     expect(group.length).toBeGreaterThan(0);

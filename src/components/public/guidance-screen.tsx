@@ -44,7 +44,9 @@ export function GuidanceScreen({
         )}
       </div>
       {(example || mock) && (
-        <p className="guide-notice">Local preview only. Translation and safety review pending.</p>
+        <p className="guide-notice">
+          Local preview only. Illustrations and guidance pending review.
+        </p>
       )}
       {visibleCategories.length === 0 && <p>{t.noGuidance}</p>}
       {visibleCategories.map((id) => {

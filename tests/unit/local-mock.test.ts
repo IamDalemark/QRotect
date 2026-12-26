@@ -1,9 +1,9 @@
+import directory from '../../directory.json';
 import { expect, it } from 'vitest';
 import { localMockDirectory } from '../../scripts/local-mock.mjs';
 import { illustrationIds } from '../../src/lib/directory/illustrations';
 import {
   categoryIds,
-  localized,
   publicationIssues,
   workingDirectoryIssues,
 } from '../../src/lib/directory/schema';
@@ -18,7 +18,7 @@ it('pairs every local quick call with illustrated guides and only uses demo phon
   expect(draft.quickCalls?.map((q) => q.category)).toEqual(categoryIds);
   for (const category of categoryIds) {
     expect(draft.guidance.filter((g) => g.category === category)).toHaveLength(
-      category === 'disaster' ? 4 : 1,
+      category === 'disaster' || category === 'fire' ? 2 : 1,
     );
   }
   expect(draft.guidance.flatMap((g) => g.steps.map((s) => s.illustrationId)).sort()).toEqual(
@@ -26,15 +26,20 @@ it('pairs every local quick call with illustrated guides and only uses demo phon
   );
 });
 
-it('keeps local guides unapproved and labels English fallback text', () => {
+it('preserves every original bilingual instruction and source while artwork awaits review', () => {
   const draft = localMockDirectory();
   expect(publicationIssues(draft)).toContain('Guidance requires approval and both languages.');
-  for (const guide of draft.guidance) {
-    expect(guide.approved).toBe(false);
-    expect(guide.reviewer).toContain('pending');
-    for (const step of guide.steps) {
-      expect(localized(step, 'hil')).toBe(step.en + ' (English)');
-      expect(step.title?.hil).toBe(step.title?.en + ' (English)');
-    }
+  expect(draft.guidance).toHaveLength(8);
+  expect(illustrationIds).toHaveLength(27);
+  for (const [index, guide] of draft.guidance.entries()) {
+    const original = directory.guidance[index];
+    expect(guide).toMatchObject({
+      ...original,
+      approved: false,
+      reviewer: 'Local mock — review pending',
+      reviewedAt: expect.any(String),
+    });
+    expect(guide.steps.map(({ en, hil }) => ({ en, hil }))).toEqual(original.steps);
+    expect(guide.steps.every((step) => !step.title)).toBe(true);
   }
 });

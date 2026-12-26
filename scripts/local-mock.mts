@@ -1,8 +1,7 @@
-import { randomUUID } from 'node:crypto';
 import { readDirectoryFile } from './database-content.mjs';
 import { philippineDate } from '../src/lib/directory/date';
-import { guideTemplate, topics } from '../src/lib/directory/guide-templates';
-import { localized, snapshotSchema } from '../src/lib/directory/schema';
+import { illustratedDemo } from '../src/lib/directory/demo-guidance';
+import { snapshotSchema } from '../src/lib/directory/schema';
 
 export function localMockDirectory() {
   const { contacts, quickCalls } = readDirectoryFile('./directory.json');
@@ -19,18 +18,10 @@ export function localMockDirectory() {
     quickCalls,
     map: null,
     testContact: null,
-    guidance: topics.map((topic) => {
-      const guide = guideTemplate(topic, randomUUID());
-      return {
-        ...guide,
-        // Required draft fields. Use the fixture creation date and an explicit pending marker.
-        reviewer: 'Local mock — review pending',
-        reviewedAt: philippineDate(),
-        steps: guide.steps.map((step) => ({
-          ...step,
-          title: step.title && { en: step.title.en, hil: localized(step.title, 'hil') },
-        })),
-      };
-    }),
+    guidance: illustratedDemo().map((guide) => ({
+      ...guide,
+      reviewer: 'Local mock — review pending',
+      reviewedAt: philippineDate(),
+    })),
   });
 }

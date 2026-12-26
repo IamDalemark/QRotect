@@ -1,9 +1,9 @@
+import { guideTemplate } from '@/lib/directory/demo-guidance';
 import { GuidanceScreen } from '@/components/public/guidance-screen';
 import { categoryIds } from '@/lib/directory/schema';
 import {
-  guideTemplate,
+  guideTopics,
   topics,
-  topicNames,
   topicCategory,
   topicsFor,
   guideCategories,
@@ -46,7 +46,7 @@ export default async function Page({ searchParams }: PageProps<'/guidance'>) {
               href={`/guidance?preview=${key}`}
               aria-current={key === topic ? 'page' : undefined}
             >
-              {topicNames[key]}
+              {guideTopics[key].name}
             </a>
           ))}
         </nav>

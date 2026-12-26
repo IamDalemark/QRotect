@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- authenticated original map preview */
 'use client';
 import { GuidePreview, IllustrationPicker, TopicOptions } from './guide-tools';
-import { guideTemplate, type Topic } from '@/lib/directory/guide-templates';
+import type { Topic } from '@/lib/directory/guide-templates';
 import { AdminLink } from './admin-shell';
 import { useUnpublishedEdits } from './unpublished-edits';
 import type { AdminEditorSection } from '@/lib/admin/data';
@@ -25,6 +25,7 @@ import { telephoneHref } from '@/lib/directory/calling';
 import { philippineDate } from '@/lib/directory/date';
 
 type Props = {
+  templates?: Record<Topic, Snapshot['guidance'][number]>;
   initial: Snapshot;
   initialRevision: number;
   section: AdminEditorSection;
@@ -201,6 +202,7 @@ const titles: Record<AdminEditorSection, string> = {
 };
 const blank = { en: '', hil: '' };
 export function Workbench({
+  templates,
   initial,
   initialRevision,
   section,
@@ -435,7 +437,8 @@ export function Workbench({
           active: true,
           priority: false,
         });
-      else if (type === 'template') d.guidance.push(guideTemplate(template, id));
+      else if (type === 'template' && templates)
+        d.guidance.push({ ...structuredClone(templates[template]), id });
       else
         d.guidance.push({
           id,

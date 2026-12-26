@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { loadAdminEditor } from '@/lib/admin/data';
+import { demoTemplates } from '@/lib/directory/demo-guidance';
 import { Workbench } from '@/components/admin/workbench';
 export default async function Page({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
@@ -12,5 +13,12 @@ export default async function Page({ params }: { params: Promise<{ section: stri
   )
     notFound();
   const data = await loadAdminEditor(section);
-  return <Workbench key={section} {...data} section={section} />;
+  return (
+    <Workbench
+      templates={section === 'guidance' ? demoTemplates() : undefined}
+      key={section}
+      {...data}
+      section={section}
+    />
+  );
 }
