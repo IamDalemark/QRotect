@@ -1,5 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- authenticated original map preview */
 'use client';
+import { GuidePreview, IllustrationPicker, TopicOptions } from './guide-tools';
+import { guideTemplate, type Topic } from '@/lib/directory/guide-templates';
 import { AdminLink } from './admin-shell';
 import { useUnpublishedEdits } from './unpublished-edits';
 import type { AdminEditorSection } from '@/lib/admin/data';
@@ -62,10 +64,12 @@ function Field({
     'aria-invalid': Boolean(error),
     'aria-describedby':
       [hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined,
-    onBlur: (event: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
+    onBlur: (
+      event: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
+    ) => {
       if (!(event.relatedTarget instanceof HTMLButtonElement)) touch(name);
     },
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       onChange(e.target.value),
   };
   return (
@@ -84,6 +88,8 @@ function Field({
             </option>
           ))}
         </select>
+      ) : type === 'textarea' ? (
+        <textarea {...common} rows={3} placeholder={placeholder} />
       ) : (
         <input
           {...common}
@@ -155,18 +161,21 @@ function Bilingual({
   value,
   onChange,
   hint,
+  multiline,
 }: {
   name: string;
   label: string;
   value: { en: string; hil: string };
   onChange: (language: 'en' | 'hil', text: string) => void;
   hint?: string;
+  multiline?: boolean;
 }) {
   return (
     <fieldset className="bilingual-fields">
       <legend>{label}</legend>
       {hint && <p className="field-hint">{hint}</p>}
       <Field
+        type={multiline ? 'textarea' : 'text'}
         name={`${name}.en`}
         label="English"
         value={value.en}
@@ -174,6 +183,7 @@ function Bilingual({
         placeholder="Enter the English text"
       />
       <Field
+        type={multiline ? 'textarea' : 'text'}
         name={`${name}.hil`}
         label="Hiligaynon"
         value={value.hil}
@@ -198,6 +208,7 @@ export function Workbench({
   publishedQuickCalls,
 }: Props) {
   const router = useRouter();
+  const [template, setTemplate] = useState<Topic>('earthquake');
   const [working, setWorking] = useState(initial);
   const [baseline, setBaseline] = useState(initial);
   const [revision, setRevision] = useState(initialRevision);
@@ -266,6 +277,13 @@ export function Workbench({
     setServerErrors({});
     setMessage('');
     setSuccessful(false);
+  }
+  function editGuidance(change: (guide: Snapshot['guidance'][number]) => void) {
+    edit((d) => {
+      const topic = d.guidance[gi];
+      change(topic);
+      topic.approved = false;
+    });
   }
   function select(id: string) {
     if (dirty && !window.confirm('Discard unpublished changes to this item?')) return;
@@ -386,7 +404,7 @@ export function Workbench({
       }
     });
   }
-  function add(type: 'contact' | 'guidance') {
+  function add(type: 'contact' | 'guidance' | 'template') {
     if (dirty && !window.confirm('Discard unpublished changes to this item?')) return;
     const id = crypto.randomUUID();
     setWorking(() => {
@@ -417,6 +435,7 @@ export function Workbench({
           active: true,
           priority: false,
         });
+      else if (type === 'template') d.guidance.push(guideTemplate(template, id));
       else
         d.guidance.push({
           id,
@@ -544,6 +563,23 @@ export function Workbench({
                 onClick={() => add('guidance')}
               >
                 Add guidance topic
+              </button>
+              <label>
+                Guide template
+                <select
+                  value={template}
+                  disabled={pending}
+                  onChange={(event) => setTemplate(event.target.value as Topic)}
+                >
+                  <TopicOptions />
+                </select>
+              </label>
+              <button
+                className="button secondary"
+                disabled={pending}
+                onClick={() => add('template')}
+              >
+                Use {template} template
               </button>
               {working.guidance.map((g) => (
                 <button
@@ -821,15 +857,16 @@ export function Workbench({
                 <div className="editor-fields">
                   <p>
                     Enter one guidance topic in English and Hiligaynon. Include its source and the
-                    person who checked it. Publishing updates this topic only.
+                    person who checked it. Check each illustration against the instructions. Editing
+                    clears approval. Publishing updates this topic only.
                   </p>
                   <Bilingual
                     name="title"
                     label="Topic title"
                     value={guide.title}
                     onChange={(language, text) =>
-                      edit((d) => {
-                        d.guidance[gi].title[language] = text;
+                      editGuidance((topic) => {
+                        topic.title[language] = text;
                       })
                     }
                     hint="A short title that describes the supplied guidance."
@@ -840,31 +877,59 @@ export function Workbench({
                     value={guide.category}
                     options={categoryOptions}
                     onChange={(v) =>
-                      edit((d) => {
-                        d.guidance[gi].category = v as Contact['category'];
+                      editGuidance((topic) => {
+                        topic.category = v as Contact['category'];
                       })
                     }
                   />
                   {guide.steps.map((s, i) => (
-                    <div key={i}>
+                    <div key={i} className="guide-step-editor">
+                      <Bilingual
+                        name={`steps.${i}.title`}
+                        label={`Step ${i + 1} title (optional)`}
+                        value={s.title ?? blank}
+                        onChange={(language, text) =>
+                          editGuidance((topic) => {
+                            const step = topic.steps[i];
+                            const title = { ...(step.title ?? blank), [language]: text };
+                            if (title.en || title.hil) step.title = title;
+                            else delete step.title;
+                          })
+                        }
+                      />
                       <Bilingual
                         name={`steps.${i}`}
+                        multiline
                         label={`Step ${i + 1}`}
                         value={s}
                         onChange={(language, text) =>
-                          edit((d) => {
-                            d.guidance[gi].steps[i][language] = text;
+                          editGuidance((topic) => {
+                            topic.steps[i][language] = text;
                           })
                         }
                         hint="Use the reviewed instructions supplied by the school or official source."
+                      />
+                      <IllustrationPicker
+                        key={guide.id + ':' + (s.illustrationId ?? 'none')}
+                        defaultImage={
+                          guide.steps.find((step) => step.illustrationId)?.illustrationId
+                        }
+                        step={i + 1}
+                        value={s.illustrationId}
+                        onChange={(id) =>
+                          editGuidance((topic) => {
+                            if (id) topic.steps[i].illustrationId = id;
+                            else delete topic.steps[i].illustrationId;
+                          })
+                        }
                       />
                       <button
                         type="button"
                         className="button secondary"
                         disabled={guide.steps.length === 1}
                         onClick={() =>
-                          edit((d) => {
-                            d.guidance[gi].steps.splice(i, 1);
+                          editGuidance((topic) => {
+                            topic.steps.splice(i, 1);
                           })
                         }
                       >
@@ -877,21 +942,22 @@ export function Workbench({
                     className="button secondary"
                     disabled={guide.steps.length >= 12}
                     onClick={() =>
-                      edit((d) => {
-                        d.guidance[gi].steps.push({ ...blank });
+                      editGuidance((topic) => {
+                        topic.steps.push({ ...blank });
                       })
                     }
                   >
                     Add step
                   </button>
+                  <GuidePreview key={guide.id} guide={guide} />
                   <Field
                     name="source"
                     label="Source URL"
                     value={guide.source}
                     type="url"
                     onChange={(v) =>
-                      edit((d) => {
-                        d.guidance[gi].source = v;
+                      editGuidance((topic) => {
+                        topic.source = v;
                       })
                     }
                     hint="Official webpage or school document link supporting these instructions."
@@ -902,8 +968,8 @@ export function Workbench({
                     label="Reviewer"
                     value={guide.reviewer}
                     onChange={(v) =>
-                      edit((d) => {
-                        d.guidance[gi].reviewer = v;
+                      editGuidance((topic) => {
+                        topic.reviewer = v;
                       })
                     }
                     hint="Name of the person who checked the instructions and both translations."
@@ -915,8 +981,8 @@ export function Workbench({
                     value={guide.reviewedAt}
                     type="date"
                     onChange={(v) =>
-                      edit((d) => {
-                        d.guidance[gi].reviewedAt = v;
+                      editGuidance((topic) => {
+                        topic.reviewedAt = v;
                       })
                     }
                     hint="Date the reviewer approved this topic."
@@ -924,6 +990,7 @@ export function Workbench({
                   <Check
                     name="approved"
                     label="The reviewer approved this topic and both language versions"
+                    hint="Include the selected illustrations and any step titles in the review."
                     checked={guide.approved}
                     onChange={(v) =>
                       edit((d) => {
@@ -931,13 +998,15 @@ export function Workbench({
                       })
                     }
                   />
-                  <button
-                    type="button"
-                    className="button secondary"
-                    onClick={() => publish(undefined, true)}
-                  >
-                    Remove guidance
-                  </button>
+                  {baseline.guidance.some((g) => g.id === guide.id) && (
+                    <button
+                      type="button"
+                      className="button secondary"
+                      onClick={() => publish(undefined, true)}
+                    >
+                      Remove guidance
+                    </button>
+                  )}
                 </div>
               )}
               {section === 'guidance' && !guide && <p>Add a guidance topic to begin.</p>}

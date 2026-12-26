@@ -1,11 +1,51 @@
 import { GuidanceScreen } from '@/components/public/guidance-screen';
 import { categoryIds } from '@/lib/directory/schema';
+import {
+  guideTemplate,
+  topics,
+  topicNames,
+  topicCategory,
+  topicsFor,
+  guideCategories,
+} from '@/lib/directory/guide-templates';
 
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ category?: string | string[] }>;
-}) {
-  const { category } = await searchParams;
-  return <GuidanceScreen category={categoryIds.find((id) => id === category)} />;
+export default async function Page({ searchParams }: PageProps<'/guidance'>) {
+  const localReview =
+    process.env.QROTECT_REVIEW_MODE === 'local' &&
+    process.env.SUPABASE_URL?.startsWith('http://127.0.0.1:');
+  const { category, preview } = await searchParams;
+  const requested = localReview ? preview : undefined;
+  const topic = topics.find((key) => key === requested);
+  if (!topic) return <GuidanceScreen category={categoryIds.find((id) => id === category)} />;
+  const active = topicCategory(topic);
+  const related = topicsFor(active);
+  return (
+    <>
+      <nav className="preview-topics" aria-label="Local guide previews">
+        {categoryIds.map((category) => (
+          <a
+            key={category}
+            href={`/guidance?preview=${topicsFor(category)[0]}`}
+            aria-current={category === active ? 'location' : undefined}
+          >
+            {guideCategories[category]}
+          </a>
+        ))}
+      </nav>
+      {related.length > 1 && (
+        <nav className="preview-topics preview-subtopics" aria-label={guideCategories[active]}>
+          {related.map((key) => (
+            <a
+              key={key}
+              href={`/guidance?preview=${key}`}
+              aria-current={key === topic ? 'page' : undefined}
+            >
+              {topicNames[key]}
+            </a>
+          ))}
+        </nav>
+      )}
+      <GuidanceScreen example={guideTemplate(topic, `local-${topic}`)} />
+    </>
+  );
 }

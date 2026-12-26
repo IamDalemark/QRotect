@@ -136,12 +136,34 @@ test('administrator publishes individual items with inline validation, reviewed 
   await page.getByRole('button', { name: 'Publish assignment', exact: true }).click();
   await expect(page.locator('.admin-status')).toContainText('Assignment published');
   await page.getByRole('link', { name: 'Guidance', exact: true }).click();
+  await page.getByRole('button', { name: 'Use earthquake template' }).click();
+  await page.locator('.guide-preview summary').click();
+  await expect(page.locator('.guide-preview .visual-steps img')).toHaveCount(3);
+  await expect(page.locator('.guide-preview')).toContainText('Hold on');
+  await page.getByLabel('Preview language').selectOption('hil');
+  await expect(page.locator('.guide-preview')).toContainText('Drop (English)');
+  const picker = page.getByRole('group', { name: 'Step 1 illustration' });
+  const approval = page.getByLabel('The reviewer approved this topic and both language versions', {
+    exact: true,
+  });
+  await approval.check();
+  await picker.getByRole('button', { name: 'No image' }).click();
+  await expect(approval).not.toBeChecked();
+  await expect(page.locator('.guide-preview .visual-steps img')).toHaveCount(2);
+  await picker.getByLabel('Image collection').selectOption('fire');
+  await picker.getByRole('button', { name: 'Get out' }).click();
+  await expect(page.locator('.guide-preview img').first()).toHaveAttribute('src', /fire\/exit-v1/);
+  await picker.getByLabel('Image collection').selectOption('earthquake');
+  await picker.getByRole('button', { name: 'Cover' }).click();
+  await expect(page.locator('.guide-preview img').first()).toHaveAttribute('src', /cover-v1/);
+  await page.getByRole('button', { name: 'Publish guidance', exact: true }).click();
+  await expect(page.locator('[name="steps.0.title.hil"]')).toHaveAttribute('aria-invalid', 'true');
+  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Add guidance topic', exact: true }).click();
   await page.getByRole('button', { name: 'Publish guidance', exact: true }).click();
-  await expect(page.getByLabel('Reviewer', { exact: true })).toHaveAttribute(
-    'aria-invalid',
-    'true',
-  );
+  await expect(
+    page.getByLabel('Reviewer', { exact: true }).filter({ visible: true }),
+  ).toHaveAttribute('aria-invalid', 'true');
   const topicTitle = page.getByRole('group', { name: 'Topic title', exact: true });
   const englishTitle = topicTitle.getByLabel('English', { exact: true });
   await expect(englishTitle).toBeFocused();
@@ -159,9 +181,21 @@ test('administrator publishes individual items with inline validation, reviewed 
   await expect(
     page.getByRole('group', { name: 'Step 1', exact: true }).getByLabel('English', { exact: true }),
   ).toHaveValue('Test text, not emergency advice');
-  await page.getByLabel('Source URL', { exact: true }).fill('https://example.test/guide');
-  await page.getByLabel('Reviewer', { exact: true }).fill('Browser test reviewer');
-  await page.getByLabel('Review date', { exact: true }).fill(philippineDate());
+  await page
+    .getByLabel('Source URL', { exact: true })
+    .filter({ visible: true })
+    .fill('https://example.test/guide');
+  await page.locator('[name="steps.0.title.en"]').fill('Example title');
+  await page.locator('[name="steps.0.title.hil"]').fill('Test nga titulo');
+  await picker.getByRole('button', { name: 'Drop' }).click();
+  await page
+    .getByLabel('Reviewer', { exact: true })
+    .filter({ visible: true })
+    .fill('Browser test reviewer');
+  await page
+    .getByLabel('Review date', { exact: true })
+    .filter({ visible: true })
+    .fill(philippineDate());
   await page
     .getByLabel('The reviewer approved this topic and both language versions', { exact: true })
     .check();
@@ -170,6 +204,12 @@ test('administrator publishes individual items with inline validation, reviewed 
   let published = await (await page.request.get(`${adminOrigin}/api/public/snapshot`)).json();
   expect(published.contacts).toEqual(original.contacts);
   expect(published.guidance).toHaveLength(1);
+  expect(published.guidance[0].steps[0].illustrationId).toBe('earthquake-drop-v1');
+  const publicGuide = await page.context().newPage();
+  await publicGuide.goto(`${adminOrigin}/guidance`);
+  await expect(publicGuide.locator('.visual-steps')).toContainText('Example title');
+  await expect(publicGuide.locator('.visual-steps img')).toHaveAttribute('src', /drop-v1/);
+  await publicGuide.close();
   await page.getByRole('link', { name: 'Campus map', exact: true }).click();
   await page
     .getByLabel('Choose map image', { exact: true })

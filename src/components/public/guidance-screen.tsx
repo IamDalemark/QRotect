@@ -9,15 +9,24 @@ import {
   localized,
   type Category,
 } from '@/lib/directory/schema';
+import { GuideSteps } from '../guide-steps';
+import type { Snapshot } from '@/lib/directory/schema';
 import { usePublic } from './context';
 
-export function GuidanceScreen({ category }: { category?: Category }) {
+export function GuidanceScreen({
+  category,
+  example,
+}: {
+  category?: Category;
+  example?: Snapshot['guidance'][number];
+}) {
   const { data, t, language } = usePublic();
-  const guides = data?.guidance.filter((guide) => guide.approved) ?? [];
+  const guides = example ? [example] : (data?.guidance.filter((guide) => guide.approved) ?? []);
   const visibleCategories = category
     ? [category]
     : categoryIds.filter((id) => guides.some((guide) => guide.category === id));
-  const map = data?.map?.approved && (!category || category === 'school') ? data.map : null;
+  const map =
+    !example && data?.map?.approved && (!category || category === 'school') ? data.map : null;
 
   return (
     <article className="reading-page guide-page">
@@ -29,6 +38,9 @@ export function GuidanceScreen({ category }: { category?: Category }) {
           </a>
         )}
       </div>
+      {example && (
+        <p className="guide-notice">Local preview only. Translation and safety review pending.</p>
+      )}
       {visibleCategories.length === 0 && <p>{t.noGuidance}</p>}
       {visibleCategories.map((id) => {
         const title = id === 'school' ? t.campusEmergency : localized(categories[id], language);
@@ -41,12 +53,8 @@ export function GuidanceScreen({ category }: { category?: Category }) {
             {topics.map((topic) => (
               <div className="guide" key={topic.id}>
                 <h3>{localized(topic.title, language)}</h3>
-                <ol>
-                  {topic.steps.map((step, index) => (
-                    <li key={index}>{localized(step, language)}</li>
-                  ))}
-                </ol>
-                {topic.reviewer !== demoGuidanceAuthorization && (
+                <GuideSteps steps={topic.steps} language={language} />
+                {!example && topic.reviewer !== demoGuidanceAuthorization && (
                   <p>
                     <time dateTime={topic.reviewedAt}>
                       {formatPhilippineDate(topic.reviewedAt)}

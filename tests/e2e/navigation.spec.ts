@@ -346,3 +346,48 @@ test('Home keeps the two category links reachable at phone and desktop sizes', a
   await links.nth(1).click();
   await expect(page).toHaveURL('/guidance?category=fire');
 });
+
+test('Illustrated steps keep the text and order when images fail or the language changes', async ({
+  page,
+}) => {
+  const snapshot = structuredClone(fixtureSnapshot);
+  snapshot.publishedAt = new Date().toISOString();
+  snapshot.guidance = [
+    {
+      id: '30000000-0000-4000-8000-000000000001',
+      category: 'disaster',
+      title: { en: 'Test topic', hil: 'Test nga titulo' },
+      approved: true,
+      reviewedAt: '2026-10-28',
+      reviewer: 'Test reviewer',
+      source: 'https://example.test/source',
+      steps: [
+        {
+          en: 'First test',
+          hil: 'Test 1',
+          title: { en: 'Heading', hil: 'Titulo' },
+          illustrationId: 'earthquake-drop-v1',
+        },
+        { en: 'Second test', hil: 'Test 2', illustrationId: 'earthquake-cover-v1' },
+        { en: 'Third test', hil: 'Test 3', illustrationId: 'earthquake-hold-on-v1' },
+      ],
+    },
+  ];
+  await page.route('**/api/public/snapshot', (route) => route.fulfill({ json: snapshot }));
+  await page.route('**/cover-v1.webp', (route) => route.abort());
+  await page.goto('/guidance?preview=earthquake');
+  await expect(page.locator('.guide-notice')).toHaveCount(0);
+  const steps = page.locator('.visual-steps li');
+  await expect(steps).toHaveCount(3);
+  await steps.nth(1).scrollIntoViewIfNeeded();
+  await expect(steps.nth(1).locator('img')).toHaveCount(0);
+  await expect(steps.nth(1)).toHaveText(/Second test/);
+  await expect(steps.first().locator('img')).toHaveJSProperty('complete', true);
+  await page.locator('.language-label select').selectOption('hil');
+  await expect(steps.first()).toContainText('Titulo');
+  await expect(steps.nth(1)).toContainText('Test 2');
+  await expect(page.locator('.guide-category > .button')).toHaveAttribute(
+    'href',
+    '/directory?category=disaster',
+  );
+});

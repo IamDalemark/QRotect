@@ -1,0 +1,78 @@
+'use client';
+import { guideCategories, topicsFor, topicNames } from '@/lib/directory/guide-templates';
+import { useState } from 'react';
+import { type IllustrationId, illustrations, illustrationIds } from '@/lib/directory/illustrations';
+import { categoryIds, localized, type Language, type Snapshot } from '@/lib/directory/schema';
+import { GuideIllustration, GuideSteps } from '../guide-steps';
+
+export function TopicOptions() {
+  return categoryIds.map((category) => (
+    <optgroup key={category} label={guideCategories[category]}>
+      {topicsFor(category).map((topic) => (
+        <option key={topic} value={topic}>
+          {topicNames[topic]}
+        </option>
+      ))}
+    </optgroup>
+  ));
+}
+
+export function IllustrationPicker({
+  step,
+  defaultImage,
+  value,
+  onChange,
+}: {
+  step: number;
+  defaultImage?: IllustrationId;
+  value?: IllustrationId;
+  onChange: (id?: IllustrationId) => void;
+}) {
+  const [group, setGroup] = useState(() => (value ?? defaultImage ?? 'earthquake').split('-')[0]);
+  const choices = illustrationIds.filter((id) => id.startsWith(group + '-'));
+  return (
+    <fieldset className="illustration-picker">
+      <legend>Step {step} illustration</legend>
+      <label>
+        Image collection
+        <select value={group} onChange={(e) => setGroup(e.target.value)}>
+          <TopicOptions />
+        </select>
+      </label>
+      {value && !choices.includes(value) && (
+        <p className="field-hint">Current image: {illustrations[value].label}</p>
+      )}
+      <div>
+        <button type="button" aria-pressed={!value} onClick={() => onChange()}>
+          No image
+        </button>
+        {choices.map((id) => (
+          <button type="button" key={id} aria-pressed={value === id} onClick={() => onChange(id)}>
+            <GuideIllustration id={id} />
+            {illustrations[id].label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function GuidePreview({ guide }: { guide: Snapshot['guidance'][number] }) {
+  const [language, setLanguage] = useState<Language>('en');
+  return (
+    <details className="guide-preview">
+      <summary>Preview instructions</summary>
+      <label>
+        Preview language
+        <select value={language} onChange={(e) => setLanguage(e.target.value as Language)}>
+          <option value="en">English</option>
+          <option value="hil">Hiligaynon</option>
+        </select>
+      </label>
+      <div className="guide" lang={language}>
+        <h3>{localized(guide.title, language)}</h3>
+        <GuideSteps language={language} steps={guide.steps} />
+      </div>
+    </details>
+  );
+}
