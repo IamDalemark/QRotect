@@ -25,7 +25,7 @@ export function publicDatabase() {
   });
 }
 export async function loadCurrentSnapshot(): Promise<Snapshot> {
-  if (!databaseConfigured()) return fixtureSnapshot;
+  if (process.env.QROTECT_REVIEW_MODE === 'sample') return fixtureSnapshot;
   const { data, error } = await publicDatabase()
     .from('publications')
     .select('snapshot')
@@ -39,7 +39,7 @@ export async function loadCurrentSnapshot(): Promise<Snapshot> {
 // so local review and different Supabase projects never share a publication.
 export const PUBLIC_SNAPSHOT_TAG = 'qrotect-public-publication';
 export async function currentSnapshot(): Promise<Snapshot> {
-  if (!databaseConfigured()) return fixtureSnapshot;
+  if (process.env.QROTECT_REVIEW_MODE === 'sample') return fixtureSnapshot;
   const { url } = getSupabaseConfig();
   return unstable_cache(loadCurrentSnapshot, ['public-publication-v2', url], {
     tags: [PUBLIC_SNAPSHOT_TAG],

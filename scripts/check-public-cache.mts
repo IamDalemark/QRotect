@@ -62,12 +62,14 @@ try {
     await delay(100);
   }
   const manifest = JSON.parse(await readFile('.next/prerender-manifest.json', 'utf8'));
-  for (const route of ['/', '/directory', '/about', '/guidance', '/campus-map'])
+  for (const route of ['/', '/directory', '/about', '/campus-map'])
     assert.equal(
-      manifest.routes[route].initialRevalidateSeconds,
+      manifest.routes[route]?.initialRevalidateSeconds,
       60,
       `${route} must be pre-rendered`,
     );
+  // The Guide reads category and preview search parameters on each request.
+  assert.equal(manifest.routes['/guidance'], undefined);
   assert.equal(manifest.routes['/admin'], undefined);
   fail = true;
   assert.equal((await fetch(url)).status, 503, 'A cold-cache outage must fail honestly.');
